@@ -451,7 +451,7 @@ function renderList() {
   const n = db.today;
   const all = [...EXERCISES].sort(byPlayers);
   const exact = n ? all.filter((e) => e.players === n) : all;
-  const near = n ? all.filter((e) => Math.abs(e.players - n) === 1) : [];
+  const near = n ? all.filter((e) => e.players === n + 1) : [];
   view.innerHTML = `
     <div class="today">
       <div class="today-label">Spieler heute</div>
@@ -464,7 +464,7 @@ function renderList() {
     </div>
     ${n ? `<div class="section-title">Passt genau (${exact.length})</div>` : '<div class="section-title">Alle Übungen</div>'}
     ${exact.length ? exact.map(exCard).join('') : `<div class="empty">Keine Übung für genau ${n} Spieler.</div>`}
-    ${near.length ? `<div class="section-title">Knapp daneben (±1)</div>${near.map(exCard).join('')}` : ''}`;
+    ${near.length ? `<div class="section-title">Knapp daneben (+1)</div>${near.map(exCard).join('')}` : ''}`;
   const set = (v) => { db.today = v; save(); renderList(); };
   $('#tMinus').onclick = () => set(Math.max(2, (n || 13) - 1));
   $('#tPlus').onclick = () => set(Math.min(40, (n || 11) + 1));
@@ -600,7 +600,7 @@ function renderSettings() {
       <label class="switch"><span>Vibration</span><input type="checkbox" data-s="vibrate" ${s.vibrate ? 'checked' : ''}></label>
     </div>
     <button class="btn block" id="test" style="margin-top:14px">🔊 Signal testen</button>
-    <div class="hint" style="text-align:center;margin-top:16px">Tipp: Medienlautstärke am Handy aufdrehen.<br>App-Version 9</div>`;
+    <div class="hint" style="text-align:center;margin-top:16px">Tipp: Medienlautstärke am Handy aufdrehen.<br>App-Version 10</div>`;
   $$('[data-s]').forEach((cb) => cb.onchange = () => { s[cb.dataset.s] = cb.checked; save(); });
   $('#test').onclick = () => { ensureAudio(); signalEnd(); };
 }
