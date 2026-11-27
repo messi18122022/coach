@@ -97,3 +97,53 @@ EXERCISES.push(
   verlagerung('verlagerung-3', 3, 0),
   verlagerung('verlagerung-3-2j', 3, 2),
 );
+
+/* Positionsspiel (PSS 2): `perTeam` Spieler pro Team, `jokers` 1 oder 2 in der Mitte */
+function positionsspiel(id, perTeam, jokers) {
+  const t = String(perTeam);
+  return {
+    id,
+    title: 'Positionsspiel',
+    format: [t, 'gegen', t],
+    jokers,
+    focus: 'Ballbesitz-Training',
+    players: 2 * perTeam + jokers,
+    defaultSec: 240,
+    diagram: 'position',
+    diagramOpts: { perTeam, jokers },
+    steps: [
+      perTeam === 4
+        ? 'Team {A} besetzt die Aussenpositionen (eine pro Seite) und spielt in Ballbesitz.'
+        : 'Team {A} besetzt drei Aussenpositionen und spielt in Ballbesitz.',
+      'Team {B} spielt innen und versucht, den Ball zu erobern.',
+      jokers === 1
+        ? 'Der Joker in der Mitte spielt immer mit dem Team, das den Ball hat.'
+        : 'Die zwei Joker in der Mitte spielen immer mit dem Team, das den Ball hat.',
+      'Ballgewinn: Rollen tauschen – jetzt hält Team {B} den Ball.',
+    ],
+    jokerRules: [
+      `So spielt das ballbesitzende Team ${perTeam}+${jokers} gegen ${perTeam}.`,
+      'Tipp: Einen Spieler, der sich noch schwertut, bewusst als Joker in der Mitte einsetzen.',
+    ],
+    points: [
+      '6 Pässe in Folge ohne Ballverlust = 1 Punkt.',
+      'Verliert ein Team den Ball, beginnt die Zählung von vorn.',
+    ],
+    coaching: [
+      'Immer mindestens zwei Passlinien anbieten, wenn ein Mitspieler den Ball hat.',
+      'Pass: den besten Moment abwarten – Mitspieler und Gegner beachten.',
+      'Ballschutz: den Körper zwischen Ball und Gegner bringen.',
+      'Verteidigen: in die Räume laufen oder dort bleiben, um Passwege zu unterbrechen.',
+      'Laut sein und miteinander reden.',
+    ],
+    note: 'Feldgrösse nach Spielerzahl anpassen.',
+    source: 'Aus dem Trainingsplan U9 Lamine Yamal, PSS 2 (4×4+1)',
+  };
+}
+
+EXERCISES.push(
+  positionsspiel('position-3-1j', 3, 1),
+  positionsspiel('position-3-2j', 3, 2),
+  positionsspiel('position-4-1j', 4, 1),
+  positionsspiel('position-4-2j', 4, 2),
+);

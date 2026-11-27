@@ -3,7 +3,7 @@
 Persönliche Web-App (PWA) fürs Fussballtraining auf dem Handy.
 
 - **Übungen**: Diagonalspiel in 5 Varianten (3+2 / 4+2, mit 0–2 Jokern), Verlagerungsspiel mit 3 Teams
-  (2/2/2 und 3/3/3, mit/ohne Joker), Tab mit Filter „Spieler heute“
+  (2/2/2 und 3/3/3, mit/ohne Joker), Positionsspiel (3v3 / 4v4 mit 1–2 Jokern), Tab mit Filter „Spieler heute“
 - **Übungsblatt** mit Feldskizze (in den Leibchenfarben), Ablauf und Punkteregeln
 - **Zwei Gruppen**: Standard Orange und Grün, per Tippen auf Pink umstellbar
 - **Timer** pro Runde (Dauer auf dem Übungsblatt mit − / + einstellbar), Ton- und Vibrationssignal am Ende,

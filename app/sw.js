@@ -1,8 +1,8 @@
 // Offline-Cache. Bei jeder Änderung an der App:
 //   1. VERSION hier erhöhen
 //   2. dieselbe Nummer in index.html bei styles.css / exercises.js / app.js (?v=…) eintragen
-const VERSION = 'coach-v6';
-const FILES = ['./', 'index.html', 'styles.css?v=6', 'exercises.js?v=6', 'app.js?v=6', 'manifest.webmanifest',
+const VERSION = 'coach-v7';
+const FILES = ['./', 'index.html', 'styles.css?v=7', 'exercises.js?v=7', 'app.js?v=7', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/crest.webp', 'icons/icon-192.png', 'icons/icon-512.png',
   'fonts/bebas-neue-latin-400-normal.woff2', 'fonts/barlow-latin-400-normal.woff2', 'fonts/barlow-latin-600-normal.woff2', 'fonts/barlow-latin-700-normal.woff2'];
 

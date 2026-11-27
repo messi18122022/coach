@@ -195,6 +195,45 @@ const DIAGRAMS = {
       </g>
     </svg>`;
   },
+  /* Positionsspiel: A = Team in Ballbesitz auf den Aussenpositionen, B = Verteidiger innen, Joker in der Mitte */
+  position(A, B, opts = {}) {
+    const n = opts.perTeam || 4, nJ = opts.jokers || 1;
+    const S = 300;
+    const P = (x, y, c) => `<circle cx="${x}" cy="${y}" r="11.5" fill="${c}" stroke="#fff" stroke-width="2.6"/>`;
+    const J = ([x, y]) => `<circle cx="${x}" cy="${y}" r="11.5" fill="${JOKER.color}" stroke="#fff" stroke-width="2.6"/>
+      <text x="${x}" y="${y + 5}" text-anchor="middle" font-size="14" font-weight="700" fill="${JOKER.text}" font-family="Barlow, sans-serif">J</text>`;
+    const top = [150, 0], left = [0, 150], right = [S, 150], bottom = [150, S];
+    const tA = n === 4 ? [bottom, right, left, top] : [[0, 180], [S, 180], top];
+    const tB = n === 4 ? [[100, 105], [210, 100], [90, 215], [205, 205]] : [[92, 92], [220, 232], [100, 238]];
+    const jokers = nJ === 2 ? [[150, 128], [150, 182]] : [[150, 150]];
+    const j0 = jokers[0];
+    const chain = n === 4 ? [bottom, right, j0, left, top] : [[0, 180], j0, [S, 180], top];
+    let arrows = '';
+    for (let i = 0; i < chain.length - 1; i++) {
+      const [x1, y1] = chain[i], [x2, y2] = chain[i + 1];
+      const d = Math.hypot(x2 - x1, y2 - y1), k = 15 / d, k1 = 14 / d;
+      const nx = (x1 + x2) / 2, ny = (y1 + y2) / 2;
+      arrows += `<line x1="${x1 + (x2 - x1) * k1}" y1="${y1 + (y2 - y1) * k1}" x2="${x2 - (x2 - x1) * k}" y2="${y2 - (y2 - y1) * k}"
+        stroke="#fff" stroke-width="2.4" stroke-dasharray="7 6" marker-end="url(#ah3)"/>
+        <circle cx="${nx}" cy="${ny}" r="10" fill="#fff"/>
+        <text x="${nx}" y="${ny + 4.5}" text-anchor="middle" font-size="13" font-weight="700" fill="#0a1128" font-family="Barlow, sans-serif">${i + 1}</text>`;
+    }
+    const [bx, by] = chain[0];
+    return `
+    <svg class="diagram" viewBox="0 0 360 380" role="img" aria-label="Feldskizze">
+      <defs><marker id="ah3" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#fff"/></marker></defs>
+      <g transform="translate(30 30)">
+        <rect width="${S}" height="${S}" fill="#13265a"/>
+        <rect width="${S}" height="${S}" fill="none" stroke="#c9d4ff" stroke-opacity=".85" stroke-width="2.2"/>
+        ${arrows}
+        ${tA.map(([x, y]) => P(x, y, A)).join('')}
+        ${tB.map(([x, y]) => P(x, y, B)).join('')}
+        ${jokers.map(J).join('')}
+        <circle cx="${bx + (bx === 0 ? 14 : bx === S ? -14 : 12)}" cy="${by + (by === S ? -13 : 12)}" r="4.5" fill="#fff" stroke="#0a1128" stroke-width="1.2"/>
+      </g>
+      <text x="180" y="372" text-anchor="middle" font-size="14" font-weight="600" fill="#e7ecff" font-family="Barlow, sans-serif">6 Pässe in Folge = 1 Punkt</text>
+    </svg>`;
+  },
 };
 
 /* ============ Live: Timer + Punkte ============ */
@@ -410,6 +449,8 @@ function renderExercise(ex) {
     <ul class="points joker">${ex.jokerRules.map((s) => `<li>${teamText(s)}</li>`).join('')}</ul>` : ''}
     <div class="section-title">Punkt</div>
     <ul class="points">${ex.points.map((s) => `<li>${teamText(s)}</li>`).join('')}</ul>
+    ${ex.coaching ? `<div class="section-title">Coaching</div>
+    <ul class="points coach">${ex.coaching.map((c) => `<li>${teamText(c)}</li>`).join('')}</ul>` : ''}
     ${ex.variants ? `<div class="section-title">Steigerung</div>
     <ul class="points">${ex.variants.map((s) => `<li>${teamText(s)}</li>`).join('')}</ul>` : ''}
     ${ex.note ? `<div class="note">${esc(ex.note)}</div>` : ''}
@@ -513,7 +554,7 @@ function renderSettings() {
       <label class="switch"><span>Vibration</span><input type="checkbox" data-s="vibrate" ${s.vibrate ? 'checked' : ''}></label>
     </div>
     <button class="btn block" id="test" style="margin-top:14px">🔊 Signal testen</button>
-    <div class="hint" style="text-align:center;margin-top:16px">Tipp: Medienlautstärke am Handy aufdrehen.<br>App-Version 6</div>`;
+    <div class="hint" style="text-align:center;margin-top:16px">Tipp: Medienlautstärke am Handy aufdrehen.<br>App-Version 7</div>`;
   $$('[data-s]').forEach((cb) => cb.onchange = () => { s[cb.dataset.s] = cb.checked; save(); });
   $('#test').onclick = () => { ensureAudio(); signalEnd(); };
 }
