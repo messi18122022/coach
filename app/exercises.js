@@ -50,3 +50,50 @@ const EXERCISES = [
   diagonalspiel('diagonal-4-1j', 4, 1),
   diagonalspiel('diagonal-4-2j', 4, 2),
 ];
+
+/* Verlagerungsspiel: drei Teams, Feld in Zone A und B; `perTeam` Spieler pro Team, `jokers` 0 oder 2 (je einer pro Zone) */
+function verlagerung(id, perTeam, jokers) {
+  const t = String(perTeam);
+  return {
+    id,
+    title: 'Verlagerungsspiel',
+    teams: 3,
+    format: [t, t, t],
+    jokers,
+    focus: 'Spielverlagerung',
+    players: 3 * perTeam + jokers,
+    defaultSec: 240,
+    diagram: 'zones',
+    diagramOpts: { perTeam, jokers },
+    steps: [
+      jokers
+        ? 'Feld in zwei Zonen teilen (A und B). In jeder Zone steht ein Joker.'
+        : 'Feld in zwei Zonen teilen (A und B).',
+      'Team {A} spielt in Zone A, Team {B} in Zone B – beide sind zuerst in Ballbesitz.',
+      'Team {C} verteidigt in der Zone, in der der Ball ist: Ballberührung bzw. Balleroberung.',
+      'Das Team mit dem Ball kombiniert und verlagert das Spiel in die andere Zone. Die Verteidiger verschieben mit.',
+      'Aufgabenwechsel bei jeder Balleroberung: Wer den Ball verliert, verteidigt. Neuer Ball vom Trainer.',
+    ],
+    jokerRules: jokers ? [
+      'Je ein Joker pro Zone. Er spielt immer mit dem Team, das in seiner Zone den Ball hat.',
+      `So spielt das ballbesitzende Team in seiner Zone ${perTeam}+1 gegen ${perTeam}.`,
+    ] : null,
+    points: [
+      'Gelungene Verlagerung (Ball kommt in der anderen Zone an) = 1 Punkt für das Team, das verlagert.',
+      'Balleroberung = 1 Punkt für das verteidigende Team.',
+    ],
+    variants: [
+      'Verlagerung nur mit direktem Spiel (ein Kontakt).',
+      jokers ? 'Verlagerung nur auf den Joker der anderen Zone.' : 'Verlagerung nur auf einen bestimmten Spieler.',
+    ],
+    note: 'Teams und Aufgaben regelmässig tauschen.',
+    source: 'Idee nach: Best of Fussballtraining, Übung 4.3.8 (S. 220)',
+  };
+}
+
+EXERCISES.push(
+  verlagerung('verlagerung-2', 2, 0),
+  verlagerung('verlagerung-2-2j', 2, 2),
+  verlagerung('verlagerung-3', 3, 0),
+  verlagerung('verlagerung-3-2j', 3, 2),
+);

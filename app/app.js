@@ -37,12 +37,15 @@ try { localStorage.removeItem('coach.v1'); } catch { /* alte Version */ }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch { /* voll */ } }
 const getEx = (id) => EXERCISES.find((e) => e.id === id);
 const durationOf = (ex) => db.durations[ex.id] || ex.defaultSec;
-const bib = (i) => BIBS[db.bibs[i]];
+const bib = (i) => i < 2 ? BIBS[db.bibs[i]] : BIBS[BIB_ORDER.find((k) => !db.bibs.includes(k))];
+const teamCount = (ex) => ex.teams || 2;
+const teamIdx = (ex) => [...Array(teamCount(ex)).keys()];
 
 function applyColors() {
   const r = document.documentElement.style;
   r.setProperty('--a', bib(0).color);
   r.setProperty('--b', bib(1).color);
+  r.setProperty('--c', bib(2).color);
 }
 function swapBib(i) {
   const other = db.bibs[1 - i];
@@ -140,6 +143,58 @@ const DIAGRAMS = {
       </g>
     </svg>`;
   },
+  /* Verlagerung: Feld in Zone A (unten) und B (oben). A = Team in Zone A, B = Team in Zone B, C = Verteidiger */
+  zones(A, B, opts = {}, C = '#ff4fa3') {
+    const n = opts.perTeam || 3, nJ = opts.jokers || 0;
+    const W = 300, H = 330, M = H / 2;
+    const P = (x, y, c) => `<circle cx="${x}" cy="${y}" r="11.5" fill="${c}" stroke="#fff" stroke-width="2.6"/>`;
+    const J = ([x, y]) => `<circle cx="${x}" cy="${y}" r="11.5" fill="${JOKER.color}" stroke="#fff" stroke-width="2.6"/>
+      <text x="${x}" y="${y + 5}" text-anchor="middle" font-size="14" font-weight="700" fill="${JOKER.text}" font-family="Barlow, sans-serif">J</text>`;
+    // Positionen
+    const tA = n === 3 ? [[45, 290], [250, 287], [85, 205]] : [[45, 290], [250, 287]];
+    const tB = n === 3 ? [[250, 45], [60, 52], [85, 122]] : [[250, 45], [70, 75]];
+    const tC = n === 3 ? [[110, 255], [215, 222], [150, 188]] : [[110, 255], [215, 222]];
+    const jA = [160, 240], jB = [150, 98];
+    // Passweg: im Feld A kombinieren, dann Verlagerung nach B
+    const chain = [tA[0], tA[1]];
+    if (nJ) chain.push(jA); else if (n === 3) chain.push(tA[2]);
+    chain.push(tB[0]);
+    chain.push(nJ ? jB : tB[1]);
+    let arrows = '';
+    for (let i = 0; i < chain.length - 1; i++) {
+      const [x1, y1] = chain[i], [x2, y2] = chain[i + 1];
+      const d = Math.hypot(x2 - x1, y2 - y1), k = 15 / d, k1 = 14 / d;
+      const long = y1 > M && y2 < M; // Verlagerung
+      const nx = (x1 + x2) / 2, ny = (y1 + y2) / 2;
+      arrows += `<line x1="${x1 + (x2 - x1) * k1}" y1="${y1 + (y2 - y1) * k1}" x2="${x2 - (x2 - x1) * k}" y2="${y2 - (y2 - y1) * k}"
+        stroke="${long ? '#ffd23f' : '#fff'}" stroke-width="${long ? 3 : 2.4}" stroke-dasharray="7 6" marker-end="url(#${long ? 'ahy' : 'ah2'})"/>
+        <circle cx="${nx}" cy="${ny}" r="10" fill="#fff"/>
+        <text x="${nx}" y="${ny + 4.5}" text-anchor="middle" font-size="13" font-weight="700" fill="#0a1128" font-family="Barlow, sans-serif">${i + 1}</text>`;
+    }
+    const zoneTag = (x, y, t) => `<polygon points="${x - 17},${y + 13} ${x + 17},${y + 13} ${x},${y - 17}" fill="#2a9d55" stroke="#fff" stroke-width="1.5"/>
+      <text x="${x}" y="${y + 9}" text-anchor="middle" font-size="15" font-weight="700" fill="#fff" font-family="Barlow, sans-serif">${t}</text>`;
+    return `
+    <svg class="diagram" viewBox="0 0 380 ${H + 60}" role="img" aria-label="Feldskizze">
+      <defs>
+        <marker id="ah2" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#fff"/></marker>
+        <marker id="ahy" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#ffd23f"/></marker>
+      </defs>
+      <g transform="translate(40 30)">
+        <rect width="${W}" height="${H}" fill="#13265a"/>
+        <rect y="${M}" width="${W}" height="${M}" fill="${A}" fill-opacity=".10"/>
+        <rect width="${W}" height="${M}" fill="${B}" fill-opacity=".10"/>
+        <rect width="${W}" height="${H}" fill="none" stroke="#c9d4ff" stroke-opacity=".85" stroke-width="2.2" stroke-dasharray="8 5"/>
+        <line x1="0" y1="${M}" x2="${W}" y2="${M}" stroke="#c9d4ff" stroke-opacity=".85" stroke-width="2.2" stroke-dasharray="8 5"/>
+        ${zoneTag(W / 2, H, 'A')}${zoneTag(W / 2, 0, 'B')}
+        ${arrows}
+        ${tA.map(([x, y]) => P(x, y, A)).join('')}
+        ${tB.map(([x, y]) => P(x, y, B)).join('')}
+        ${tC.map(([x, y]) => P(x, y, C)).join('')}
+        ${nJ ? J(jA) + J(jB) : ''}
+        <circle cx="${tA[0][0] + 12}" cy="${tA[0][1] - 11}" r="4.5" fill="#fff" stroke="#0a1128" stroke-width="1.2"/>
+      </g>
+    </svg>`;
+  },
 };
 
 /* ============ Live: Timer + Punkte ============ */
@@ -154,7 +209,8 @@ function openLive(ex) {
 }
 
 function scores(l) {
-  const tot = [0, 0], cur = [0, 0];
+  const n = teamCount(getEx(l.exId));
+  const tot = Array(n).fill(0), cur = Array(n).fill(0);
   for (const e of l.events) { tot[e.team] += e.d; if (e.round === l.round) cur[e.team] += e.d; }
   return { tot, cur };
 }
@@ -258,8 +314,17 @@ function wireBibPicker(rerender) {
   $$('[data-bib]').forEach((b) => b.onclick = () => { swapBib(+b.dataset.bib); rerender(); });
 }
 
-const formatHtml = (ex) => `<span class="va">${esc(ex.format[0])}</span><span class="vs">${esc(ex.format[1])}</span><span class="vb">${esc(ex.format[2])}</span>`
+const formatHtml = (ex) => (teamCount(ex) === 3
+  ? `<span class="va">${esc(ex.format[0])}</span><span class="vs">gegen</span><span class="vb">${esc(ex.format[1])}</span><span class="vs">gegen</span><span class="vc">${esc(ex.format[2])}</span>`
+  : `<span class="va">${esc(ex.format[0])}</span><span class="vs">${esc(ex.format[1])}</span><span class="vb">${esc(ex.format[2])}</span>`)
   + (ex.jokers ? `<span class="vj"> +${ex.jokers} Joker</span>` : '');
+
+
+/* {A} {B} {C} im Übungstext -> Teamname in Leibchenfarbe */
+const teamText = (s) => esc(s).replace(/\{([ABC])\}/g, (_, k) => {
+  const i = 'ABC'.indexOf(k);
+  return `<b style="color:${bib(i).color}">${bib(i).name}</b>`;
+});
 
 /* ---- Übungskarte ---- */
 const byPlayers = (a, b) => a.players - b.players || (a.jokers || 0) - (b.jokers || 0);
@@ -327,25 +392,26 @@ function renderList() {
 /* ---- Übungsblatt ---- */
 function renderExercise(ex) {
   chrome({ back: lastTab });
-  const A = bib(0), B = bib(1);
+  const A = bib(0), B = bib(1), C = bib(2);
   const running = db.live && db.live.exId === ex.id;
   view.innerHTML = `
     ${teamHead(ex.focus)}
     <h1 class="ex-title">${esc(ex.title)}</h1>
     <div class="format-row"><div class="ex-format">${formatHtml(ex)}</div><span class="pill">${ex.players} Spieler</span></div>
-    ${DIAGRAMS[ex.diagram] ? DIAGRAMS[ex.diagram](A.color, B.color, ex.diagramOpts) : ''}
+    ${DIAGRAMS[ex.diagram] ? DIAGRAMS[ex.diagram](A.color, B.color, ex.diagramOpts, C.color) : ''}
     <div class="legend">
-      <span><i style="background:${A.color}"></i>Gruppe ${A.name}</span>
-      <span><i style="background:${B.color}"></i>Gruppe ${B.name}</span>
+      ${teamIdx(ex).map((i) => `<span><i style="background:${bib(i).color}"></i>Team ${bib(i).name}</span>`).join('')}
       ${ex.jokers ? `<span><i style="background:${JOKER.color}"></i>${ex.jokers === 1 ? 'Joker' : 'Joker (2)'}</span>` : ''}
       ${ex.legendZone ? `<span><i class="zone"></i>${esc(ex.legendZone)}</span>` : ''}
     </div>
     <div class="section-title">So geht's – Ablauf im Bild</div>
-    <ol class="steps">${ex.steps.map((s) => `<li><span>${esc(s)}</span></li>`).join('')}</ol>
+    <ol class="steps">${ex.steps.map((s) => `<li><span>${teamText(s)}</span></li>`).join('')}</ol>
     ${ex.jokerRules ? `<div class="section-title">${ex.jokers === 1 ? 'Joker' : 'Joker'}</div>
-    <ul class="points joker">${ex.jokerRules.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
+    <ul class="points joker">${ex.jokerRules.map((s) => `<li>${teamText(s)}</li>`).join('')}</ul>` : ''}
     <div class="section-title">Punkt</div>
-    <ul class="points">${ex.points.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
+    <ul class="points">${ex.points.map((s) => `<li>${teamText(s)}</li>`).join('')}</ul>
+    ${ex.variants ? `<div class="section-title">Steigerung</div>
+    <ul class="points">${ex.variants.map((s) => `<li>${teamText(s)}</li>`).join('')}</ul>` : ''}
     ${ex.note ? `<div class="note">${esc(ex.note)}</div>` : ''}
     ${ex.source ? `<div class="source">${esc(ex.source)}</div>` : ''}
     <div class="dock">
@@ -382,9 +448,9 @@ function renderLive() {
         <button class="btn primary" id="cMain"></button>
         <button class="btn" id="cUndo">↶ Undo</button>
       </div>
-      <div class="scores">${[0, 1].map((i) => `
+      <div class="scores${teamCount(ex) === 3 ? ' three' : ''}">${teamIdx(ex).map((i) => `
         <div class="tile" data-team="${i}" style="background:${bib(i).color};color:${bib(i).text}">
-          <button class="swap" data-swap="${i}">${bib(i).name} ⇄</button>
+          ${teamCount(ex) === 3 ? `<span class="swap">${bib(i).name}</span>` : `<button class="swap" data-swap="${i}">${bib(i).name} ⇄</button>`}
           <div class="val" id="v${i}">0</div>
           <div class="rnd" id="r${i}"></div>
           <button class="minus" data-minus="${i}" aria-label="Minus">−1</button>
@@ -427,7 +493,7 @@ function updateClock() {
 function updateScores(bump) {
   const l = db.live; if (!l) return;
   const { tot, cur } = scores(l);
-  [0, 1].forEach((i) => {
+  tot.forEach((_, i) => {
     const v = $(`#v${i}`); if (!v) return;
     v.textContent = tot[i];
     $(`#r${i}`).textContent = l.round > 1 ? `Runde ${l.round}: ${cur[i]}` : '';
@@ -447,7 +513,7 @@ function renderSettings() {
       <label class="switch"><span>Vibration</span><input type="checkbox" data-s="vibrate" ${s.vibrate ? 'checked' : ''}></label>
     </div>
     <button class="btn block" id="test" style="margin-top:14px">🔊 Signal testen</button>
-    <div class="hint" style="text-align:center;margin-top:16px">Tipp: Medienlautstärke am Handy aufdrehen.<br>App-Version 5</div>`;
+    <div class="hint" style="text-align:center;margin-top:16px">Tipp: Medienlautstärke am Handy aufdrehen.<br>App-Version 6</div>`;
   $$('[data-s]').forEach((cb) => cb.onchange = () => { s[cb.dataset.s] = cb.checked; save(); });
   $('#test').onclick = () => { ensureAudio(); signalEnd(); };
 }

@@ -214,3 +214,11 @@ body.has-tabs .tabbar { display: flex; }
 .round-btn:active { transform: scale(.95); }
 .empty { color: var(--muted); text-align: center; padding: 22px 8px; }
 ul.points.joker li::before { background: #ffd23f; }
+
+/* Drei Teams */
+.vc { color: var(--c); }
+.scores.three { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.scores.three .tile { padding: 10px 4px 58px; min-height: 230px; }
+.scores.three .tile .val { font-size: 96px; }
+.scores.three .tile .swap { font-size: 13px; padding: 4px 8px; display: inline-block; }
+.scores.three .tile .minus { padding: 6px 14px; }
