@@ -4,86 +4,59 @@
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const fmt = (sec) => {
   sec = Math.max(0, Math.round(sec));
-  const m = Math.floor(sec / 60), s = sec % 60;
-  return `${m}:${String(s).padStart(2, '0')}`;
-};
-const fmtDate = (ts) => new Date(ts).toLocaleString('de-CH', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-const fmtDay = (ts) => new Date(ts).toLocaleDateString('de-CH', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
-const textOn = (hex) => {
-  const h = hex.replace('#', '');
-  const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
-  return (0.299 * r + 0.587 * g + 0.114 * b) > 160 ? '#111' : '#fff';
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 };
 
-const COLORS = ['#e53935', '#1e88e5', '#fdd835', '#43a047', '#fb8c00', '#8e24aa', '#f5f5f5', '#212121'];
-const KEY = 'coach.v1';
+/* Leibchenfarben */
+const BIBS = {
+  orange: { name: 'Orange', color: '#ff8a1f', text: '#1a0d00' },
+  gruen: { name: 'Grün', color: '#2ecc71', text: '#00180a' },
+  pink: { name: 'Pink', color: '#ff4fa3', text: '#24000f' },
+};
+const BIB_ORDER = ['orange', 'gruen', 'pink'];
 
-/* ============ Data ============ */
-function seed() {
-  const now = Date.now();
-  return {
-    version: 1,
-    settings: { sound: true, vibrate: true, countdown: true },
-    exercises: [
-      {
-        id: uid(), name: 'Rondo 5 gegen 2', category: 'Aufwärmen',
-        description: 'Feld 12×12 m. 5 Spieler am Rand halten den Ball, 2 in der Mitte jagen.\n\nPunkte:\n• Ballbesitz: 10 Pässe in Folge = 1 Punkt\n• Jäger: Ballgewinn = 1 Punkt',
-        rounds: 3, roundSec: 180, pauseSec: 60,
-        teams: [{ name: 'Ballbesitz', color: '#1e88e5' }, { name: 'Jäger', color: '#e53935' }],
-        createdAt: now, updatedAt: now,
-      },
-      {
-        id: uid(), name: '4 gegen 4 auf Minitore', category: 'Spielform',
-        description: 'Feld 25×20 m, je 2 Minitore pro Team.\nTor = 1 Punkt, Tor nach Pressing-Ballgewinn = 2 Punkte.',
-        rounds: 4, roundSec: 240, pauseSec: 90,
-        teams: [{ name: 'Rot', color: '#e53935' }, { name: 'Blau', color: '#1e88e5' }],
-        createdAt: now, updatedAt: now,
-      },
-      {
-        id: uid(), name: 'Torschuss nach Doppelpass', category: 'Abschluss',
-        description: 'Doppelpass mit Wandspieler an der Strafraumgrenze, dann Abschluss.\nZähle Tore der Gruppe.',
-        rounds: 1, roundSec: 600, pauseSec: 0,
-        teams: [{ name: 'Tore', color: '#43a047' }],
-        createdAt: now, updatedAt: now,
-      },
-    ],
-    results: [],
-    live: null,
-  };
-}
-
+/* ============ Daten ============ */
+const KEY = 'coach.v2';
+const defaults = () => ({
+  bibs: ['orange', 'gruen'],
+  durations: {},
+  settings: { sound: true, vibrate: true, countdown: true },
+  live: null,
+});
 let db;
 try { db = JSON.parse(localStorage.getItem(KEY)); } catch { db = null; }
-if (!db || !Array.isArray(db.exercises)) db = seed();
-db.settings = Object.assign({ sound: true, vibrate: true, countdown: true }, db.settings);
-db.results ||= [];
+db = Object.assign(defaults(), db || {});
+db.settings = Object.assign(defaults().settings, db.settings);
+if (!Array.isArray(db.bibs) || db.bibs.length !== 2 || !db.bibs.every((b) => BIBS[b])) db.bibs = ['orange', 'gruen'];
+if (db.live && !EXERCISES.some((e) => e.id === db.live.exId)) db.live = null;
+try { localStorage.removeItem('coach.v1'); } catch { /* alte Version */ }
 
-function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(db)); }
-  catch (e) { alert('Speichern fehlgeschlagen: ' + e.message); }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch { /* voll */ } }
+const getEx = (id) => EXERCISES.find((e) => e.id === id);
+const durationOf = (ex) => db.durations[ex.id] || ex.defaultSec;
+const bib = (i) => BIBS[db.bibs[i]];
+
+function applyColors() {
+  const r = document.documentElement.style;
+  r.setProperty('--a', bib(0).color);
+  r.setProperty('--b', bib(1).color);
 }
-const getEx = (id) => db.exercises.find((e) => e.id === id);
-const getRes = (id) => db.results.find((r) => r.id === id);
-const categories = () => [...new Set(db.exercises.map((e) => e.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
-
-function exSummary(ex) {
-  const t = ex.roundSec ? fmt(ex.roundSec) : 'Stoppuhr';
-  const parts = [ex.rounds > 1 ? `${ex.rounds} × ${t}` : t];
-  if (ex.rounds > 1 && ex.pauseSec) parts.push(`Pause ${fmt(ex.pauseSec)}`);
-  return parts.join(' · ');
+function swapBib(i) {
+  const other = db.bibs[1 - i];
+  const opts = BIB_ORDER.filter((k) => k !== other);
+  db.bibs[i] = opts[(opts.indexOf(db.bibs[i]) + 1) % opts.length];
+  save(); applyColors();
 }
-const teamsLine = (teams) => teams.map((t) => `<span class="dot" style="background:${t.color}"></span> ${esc(t.name)}`).join('&nbsp;&nbsp;');
 
-/* ============ Audio / Vibration / Wake lock ============ */
+/* ============ Ton / Vibration / Bildschirm an ============ */
 let actx = null;
 function ensureAudio() {
   try {
     if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
     if (actx.state === 'suspended') actx.resume();
-  } catch { /* no audio */ }
+  } catch { /* kein Audio */ }
 }
 function tone(freq, dur, delay = 0, vol = 0.6) {
   if (!db.settings.sound || !actx) return;
@@ -96,14 +69,9 @@ function tone(freq, dur, delay = 0, vol = 0.6) {
   o.start(t); o.stop(t + dur + 0.05);
 }
 function vibrate(p) { if (db.settings.vibrate && navigator.vibrate) navigator.vibrate(p); }
-function signalPhaseEnd(isFinal) {
-  if (isFinal) {
-    tone(1000, 0.35, 0); tone(1000, 0.35, 0.45); tone(1000, 0.9, 0.9);
-    vibrate([500, 200, 500, 200, 900]);
-  } else {
-    tone(1000, 0.3, 0); tone(1300, 0.5, 0.35);
-    vibrate([400, 150, 400]);
-  }
+function signalEnd() {
+  tone(1000, 0.35, 0); tone(1000, 0.35, 0.45); tone(1000, 0.9, 0.9);
+  vibrate([500, 200, 500, 200, 900]);
 }
 
 let wakeLock = null;
@@ -112,545 +80,329 @@ async function keepAwake(on) {
     if (on && 'wakeLock' in navigator && !wakeLock && document.visibilityState === 'visible') {
       wakeLock = await navigator.wakeLock.request('screen');
       wakeLock.addEventListener('release', () => { wakeLock = null; });
-    } else if (!on && wakeLock) {
-      await wakeLock.release(); wakeLock = null;
-    }
-  } catch { /* ignore */ }
+    } else if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch { /* egal */ }
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && db.live && location.hash.startsWith('#/live')) keepAwake(true);
+  if (document.visibilityState === 'visible' && location.hash.startsWith('#/live')) keepAwake(true);
 });
 
-/* ============ Live engine ============ */
-function buildPhases(ex) {
-  const ph = [];
-  const n = Math.max(1, ex.rounds | 0);
-  for (let r = 1; r <= n; r++) {
-    ph.push({ type: 'work', round: r, dur: ex.roundSec | 0 });
-    if (r < n && ex.pauseSec > 0) ph.push({ type: 'pause', round: r, dur: ex.pauseSec | 0 });
-  }
-  return ph;
-}
+/* ============ Feldgrafiken ============ */
+const DIAGRAMS = {
+  diagonal(A, B) {
+    const S = 300, Z = 84; // Feld 25 Schritte, Ecke 7 Schritte
+    const P = (x, y, c, corner = false) => `
+      ${corner ? `<circle cx="${x}" cy="${y}" r="16" fill="none" stroke="${c}" stroke-opacity=".55" stroke-width="2"/>` : ''}
+      <circle cx="${x}" cy="${y}" r="11.5" fill="${c}" stroke="#fff" stroke-width="2.6"/>`;
+    const arrow = (x1, y1, x2, y2, n, nx, ny) => {
+      const d = Math.hypot(x2 - x1, y2 - y1), k = 15 / d, k1 = 14 / d;
+      return `<line x1="${x1 + (x2 - x1) * k1}" y1="${y1 + (y2 - y1) * k1}" x2="${x2 - (x2 - x1) * k}" y2="${y2 - (y2 - y1) * k}"
+        stroke="#fff" stroke-width="2.4" stroke-dasharray="7 6" marker-end="url(#ah)"/>
+        <circle cx="${nx}" cy="${ny}" r="10" fill="#fff"/>
+        <text x="${nx}" y="${ny + 4.5}" text-anchor="middle" font-size="13" font-weight="700" fill="#0a1128" font-family="Barlow, sans-serif">${n}</text>`;
+    };
+    const zone = (pts, c, dashed) => `
+      <polygon points="${pts}" fill="${c}" fill-opacity=".28"/>
+      <polyline points="${dashed}" fill="none" stroke="${c}" stroke-width="2.2" stroke-dasharray="6 4"/>`;
+    return `
+    <svg class="diagram" viewBox="0 0 370 392" role="img" aria-label="Feldskizze">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+        <path d="M0 0 L10 5 L0 10 z" fill="#fff"/></marker></defs>
+      <g font-family="Barlow, sans-serif" font-weight="600" fill="#e7ecff" font-size="13">
+        <path d="M40 18 h${Z} M40 13 v10 M${40 + Z} 13 v10" stroke="#a5b0d0" stroke-width="1.5"/>
+        <text x="${40 + Z + 8}" y="22">7 Schritte</text>
+        <path d="M18 40 v${Z} M13 40 h10 M13 ${40 + Z} h10" stroke="#a5b0d0" stroke-width="1.5"/>
+        <text x="4" y="${40 + Z / 2 + 4}">7</text>
+        <path d="M40 ${S + 62} h${S} M40 ${S + 57} v10 M${S + 40} ${S + 57} v10" stroke="#a5b0d0" stroke-width="1.5"/>
+        <text x="${40 + S / 2}" y="${S + 84}" text-anchor="middle" font-size="14">25 Schritte</text>
+      </g>
+      <g transform="translate(40 40)">
+        <rect width="${S}" height="${S}" fill="#13265a"/>
+        ${zone(`0,0 ${Z},0 0,${Z}`, B, `${Z},0 0,0 0,${Z}`)}
+        ${zone(`${S},${S} ${S - Z},${S} ${S},${S - Z}`, B, `${S - Z},${S} ${S},${S} ${S},${S - Z}`)}
+        ${zone(`${S},0 ${S - Z},0 ${S},${Z}`, A, `${S - Z},0 ${S},0 ${S},${Z}`)}
+        ${zone(`0,${S} ${Z},${S} 0,${S - Z}`, A, `${Z},${S} 0,${S} 0,${S - Z}`)}
+        <polygon points="${Z},0 ${S - Z},0 ${S},${Z} ${S},${S - Z} ${S - Z},${S} ${Z},${S} 0,${S - Z} 0,${Z}"
+          fill="none" stroke="#c9d4ff" stroke-opacity=".85" stroke-width="2.2"/>
+        ${arrow(45, 178, 19, 280, 1, 32, 229)}
+        ${arrow(19, 280, 141, 215, 2, 81, 246)}
+        ${arrow(141, 215, 283, 20, 3, 211, 116)}
+        ${P(19, 20, B, true)}${P(281, 280, B, true)}
+        ${P(283, 20, A, true)}${P(19, 280, A, true)}
+        ${P(88, 82, A)}${P(195, 60, A)}${P(45, 178, A)}${P(141, 215, A)}
+        ${P(136, 119, B)}${P(72, 135, B)}${P(205, 188, B)}${P(120, 265, B)}
+        <circle cx="57.5" cy="169" r="4.5" fill="#fff" stroke="#0a1128" stroke-width="1.2"/>
+      </g>
+    </svg>`;
+  },
+};
+
+/* ============ Live: Timer + Punkte ============ */
 const elapsedMs = (l) => l.acc + (l.running ? Date.now() - l.startedAt : 0);
 
-function startLive(ex) {
-  if (db.live && !confirm(`„${db.live.name}“ läuft noch. Verwerfen und neue Übung starten?`)) return;
-  db.live = {
-    exerciseId: ex.id, name: ex.name,
-    teams: ex.teams.map((t) => ({ ...t })),
-    rounds: Math.max(1, ex.rounds | 0),
-    phases: buildPhases(ex),
-    idx: 0, running: false, startedAt: 0, acc: 0, done: false,
-    events: [], createdAt: Date.now(),
-  };
-  save();
+function openLive(ex) {
+  if (!db.live || db.live.exId !== ex.id) {
+    db.live = { exId: ex.id, round: 1, dur: durationOf(ex), running: false, startedAt: 0, acc: 0, over: false, events: [] };
+    save();
+  }
   location.hash = '#/live';
 }
 
-function liveScores(l) {
-  const per = Array.from({ length: l.rounds }, () => l.teams.map(() => 0));
-  for (const e of l.events) per[e.round - 1][e.team] += e.d;
-  const tot = l.teams.map((_, i) => per.reduce((s, r) => s + r[i], 0));
-  return { per, tot };
+function scores(l) {
+  const tot = [0, 0], cur = [0, 0];
+  for (const e of l.events) { tot[e.team] += e.d; if (e.round === l.round) cur[e.team] += e.d; }
+  return { tot, cur };
 }
 
-let lastBeepSec = null;
+let lastBeep = null;
 function tick() {
   const l = db.live;
-  if (!l) return;
-  let changed = false;
-  while (l.running && !l.done) {
-    const ph = l.phases[l.idx];
-    if (!ph.dur) break; // Stoppuhr
-    const el = elapsedMs(l), durMs = ph.dur * 1000;
-    if (el < durMs) {
-      if (db.settings.countdown) {
-        const rem = Math.ceil((durMs - el) / 1000);
-        if (rem <= 3 && rem >= 1 && rem !== lastBeepSec) { tone(660, 0.12); lastBeepSec = rem; }
-      }
-      break;
-    }
-    const overflow = el - durMs;
-    const isLast = l.idx >= l.phases.length - 1;
-    if (overflow < 3000) signalPhaseEnd(isLast);
-    lastBeepSec = null;
-    if (isLast) { l.done = true; l.running = false; l.acc = durMs; keepAwake(false); }
-    else { l.idx++; l.acc = 0; l.startedAt = Date.now() - overflow; }
-    changed = true;
+  if (!l || !l.running) return;
+  const el = elapsedMs(l), durMs = l.dur * 1000;
+  if (el >= durMs) {
+    l.running = false; l.over = true; l.acc = durMs;
+    if (el - durMs < 3000) signalEnd();
+    lastBeep = null; save(); keepAwake(false);
+    if (location.hash.startsWith('#/live')) renderLive();
+    return;
   }
-  if (changed) { save(); if (location.hash.startsWith('#/live')) renderLive(); }
-  else updateLiveClock();
+  if (db.settings.countdown) {
+    const rem = Math.ceil((durMs - el) / 1000);
+    if (rem <= 3 && rem >= 1 && rem !== lastBeep) { tone(660, 0.12); lastBeep = rem; }
+  }
+  updateClock();
 }
 setInterval(tick, 200);
 
 const live = {
-  toggle() {
-    const l = db.live; if (!l || l.done) return;
+  main() {
+    const l = db.live; if (!l) return;
     ensureAudio();
-    if (l.running) { l.acc = elapsedMs(l); l.running = false; keepAwake(false); }
+    if (l.over) { // nächste Runde
+      l.round++; l.over = false; l.acc = 0; l.dur = durationOf(getEx(l.exId));
+      l.startedAt = Date.now(); l.running = true; keepAwake(true);
+    } else if (l.running) { l.acc = elapsedMs(l); l.running = false; keepAwake(false); }
     else { l.startedAt = Date.now(); l.running = true; keepAwake(true); }
-    save(); renderLive();
+    lastBeep = null; save(); renderLive();
   },
-  restartPhase() {
+  resetTime() {
     const l = db.live; if (!l) return;
-    if (!confirm('Aktuelle Phase neu starten?')) return;
-    l.acc = 0; l.startedAt = Date.now(); l.done = false; lastBeepSec = null;
-    save(); renderLive();
-  },
-  skip() {
-    const l = db.live; if (!l) return;
-    if (l.idx >= l.phases.length - 1) {
-      if (!confirm('Das ist die letzte Phase. Übung als beendet markieren?')) return;
-      l.acc = elapsedMs(l); l.running = false; l.done = true; keepAwake(false);
-    } else {
-      l.idx++; l.acc = 0; l.startedAt = Date.now();
-    }
-    lastBeepSec = null; save(); renderLive();
-  },
-  back() {
-    const l = db.live; if (!l || l.idx === 0) return;
-    l.idx--; l.acc = 0; l.startedAt = Date.now(); l.done = false; lastBeepSec = null;
-    save(); renderLive();
-  },
-  addTime(sec) {
-    const l = db.live; if (!l) return;
-    if (l.phases[l.idx].dur) {
-      l.acc -= sec * 1000;
-      if (l.done) { l.done = false; }
-    }
-    save(); renderLive();
+    if (l.running && !confirm('Zeit dieser Runde zurücksetzen?')) return;
+    l.running = false; l.over = false; l.acc = 0; l.dur = durationOf(getEx(l.exId));
+    lastBeep = null; keepAwake(false); save(); renderLive();
   },
   score(team, d) {
     const l = db.live; if (!l) return;
-    const round = l.phases[l.idx].round;
-    if (d < 0 && liveScores(l).tot[team] <= 0) return;
-    l.events.push({ team, d, round, at: Date.now() });
-    vibrate(30);
-    save();
-    updateScores(team);
+    if (d < 0 && scores(l).tot[team] <= 0) return;
+    l.events.push({ team, d, round: l.round });
+    vibrate(30); save(); updateScores(team);
   },
   undo() {
     const l = db.live; if (!l || !l.events.length) return;
-    const e = l.events.pop();
-    save(); updateScores(e.team);
+    const e = l.events.pop(); save(); updateScores(e.team);
   },
-  finish() {
-    const l = db.live; if (!l) return;
-    const { per, tot } = liveScores(l);
-    const playedSec = l.phases.slice(0, l.idx).reduce((s, p) => s + (p.type === 'work' ? p.dur : 0), 0)
-      + (l.phases[l.idx].type === 'work' ? Math.round(elapsedMs(l) / 1000) : 0);
-    const res = {
-      id: uid(), exerciseId: l.exerciseId, name: l.name,
-      date: l.createdAt, endedAt: Date.now(),
-      teams: l.teams, rounds: per, totals: tot, playedSec, note: '',
-    };
-    db.results.unshift(res);
-    db.live = null;
-    save(); keepAwake(false);
-    location.hash = `#/result/${res.id}`;
-  },
-  discard() {
-    if (!confirm('Laufende Übung verwerfen? Die Punkte gehen verloren.')) return;
-    db.live = null; save(); keepAwake(false);
-    location.hash = '#/';
+  newGame() {
+    if (!confirm('Neu beginnen? Punkte und Runden werden auf 0 gesetzt.')) return;
+    const ex = getEx(db.live.exId);
+    db.live = null; keepAwake(false);
+    openLive(ex); renderLive();
   },
 };
 
-/* ============ Rendering ============ */
+/* ============ Ansichten ============ */
 const view = $('#view');
-let state = { cat: null, q: '' };
 
-function setChrome({ title, back = null, tab = null, right = '' }) {
-  view.onclick = null;
-  $('#title').textContent = title;
+function chrome({ title = '', back = null, gear = true }) {
+  $('#topTitle').textContent = title;
   const bb = $('#backBtn');
   bb.hidden = !back;
   bb.onclick = back ? () => { location.hash = back; } : null;
-  $('#topRight').innerHTML = right;
-  $$('#tabbar a').forEach((a) => a.classList.toggle('active', a.dataset.tab === tab));
-  document.body.classList.toggle('live-mode', tab === 'live');
-  const banner = $('#liveBanner');
-  if (db.live && tab !== 'live') {
-    banner.hidden = false;
-    banner.innerHTML = `<a href="#/live" style="color:inherit;text-decoration:none;display:block">▶ Läuft: ${esc(db.live.name)} – zurück zur Übung</a>`;
-  } else banner.hidden = true;
+  $('#gearBtn').hidden = !gear;
+  window.scrollTo(0, 0);
 }
 
 function route() {
-  const parts = (location.hash.slice(1) || '/').split('/').filter(Boolean);
-  window.scrollTo(0, 0);
-  const [a, b, c] = parts;
-  if (!a) return renderLibrary();
-  if (a === 'new') return renderEdit(null);
-  if (a === 'ex' && b && c === 'edit') return renderEdit(b);
-  if (a === 'ex' && b) return renderExercise(b);
-  if (a === 'live') return db.live ? renderLive() : (location.hash = '#/');
-  if (a === 'history') return renderHistory();
-  if (a === 'result' && b) return renderResult(b);
+  const [a, b] = (location.hash.slice(1) || '/').split('/').filter(Boolean);
+  if (!a) return renderHome();
+  if (a === 'ex' && getEx(b)) return renderExercise(getEx(b));
+  if (a === 'live' && db.live) return renderLive();
   if (a === 'settings') return renderSettings();
   location.hash = '#/';
 }
 window.addEventListener('hashchange', route);
+$('#gearBtn').onclick = () => { location.hash = '#/settings'; };
 
-/* ---- Library ---- */
-function renderLibrary() {
-  setChrome({ title: 'Übungen', tab: 'lib' });
-  const cats = categories();
-  if (state.cat && !cats.includes(state.cat)) state.cat = null;
-  view.innerHTML = `
-    <input class="search" id="q" type="search" placeholder="Übung suchen…" value="${esc(state.q)}">
-    ${cats.length ? `<div class="chips">
-      <button class="chip ${!state.cat ? 'active' : ''}" data-cat="">Alle</button>
-      ${cats.map((c) => `<button class="chip ${state.cat === c ? 'active' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}
-    </div>` : ''}
-    <div id="list"></div>
-    <button class="fab" id="add" aria-label="Neue Übung">+</button>`;
-  const renderList = () => {
-    const q = state.q.trim().toLowerCase();
-    const items = db.exercises
-      .filter((e) => !state.cat || e.category === state.cat)
-      .filter((e) => !q || (e.name + ' ' + e.category + ' ' + e.description).toLowerCase().includes(q))
-      .sort((x, y) => x.name.localeCompare(y.name, 'de'));
-    $('#list').innerHTML = items.length ? items.map((e) => `
-      <div class="card ex-card" data-id="${e.id}">
-        <div class="grow">
-          <div class="name">${esc(e.name)}</div>
-          <div class="muted small">${e.category ? `<span class="tag">${esc(e.category)}</span> ` : ''}${exSummary(e)}</div>
-          <div class="small" style="margin-top:4px">${teamsLine(e.teams)}</div>
-        </div>
-        <button class="play-btn" data-play="${e.id}" aria-label="Starten">▶</button>
-      </div>`).join('')
-      : `<div class="empty">${db.exercises.length ? 'Keine Treffer.' : 'Noch keine Übungen. Tippe auf +, um eine anzulegen.'}</div>`;
-  };
-  renderList();
-  $('#q').oninput = (ev) => { state.q = ev.target.value; renderList(); };
-  $$('.chip').forEach((c) => c.onclick = () => { state.cat = c.dataset.cat || null; renderLibrary(); });
-  $('#list').onclick = (ev) => {
-    const p = ev.target.closest('[data-play]');
-    if (p) { ensureAudio(); return startLive(getEx(p.dataset.play)); }
-    const card = ev.target.closest('[data-id]');
-    if (card) location.hash = `#/ex/${card.dataset.id}`;
-  };
-  $('#add').onclick = () => { location.hash = '#/new'; };
-}
-
-/* ---- Exercise detail ---- */
-function resultLine(r) {
-  return `<div class="card res-item" data-res="${r.id}">
-    <div class="grow"><div>${esc(fmtDate(r.date))}</div>
-      ${r.note ? `<div class="muted small">${esc(r.note.slice(0, 80))}</div>` : ''}</div>
-    <div class="sc">${r.totals.map((v, i) => `<span style="color:${r.teams[i].color === '#f5f5f5' ? 'inherit' : r.teams[i].color}">${v}</span>`).join(' : ')}</div>
+function teamHead(focus) {
+  return `<div class="team-head">
+    <div class="badge">${esc(TEAM.short)}</div>
+    <div class="grow"><div class="tname">${esc(TEAM.name)}</div>
+      ${focus ? `<div class="tfocus">${esc(focus)}</div>` : ''}</div>
   </div>`;
 }
 
-function renderExercise(id) {
-  const ex = getEx(id);
-  if (!ex) { location.hash = '#/'; return; }
-  setChrome({ title: ex.name, back: '#/', tab: 'lib', right: `<button id="editBtn">Bearbeiten</button>` });
-  const hist = db.results.filter((r) => r.exerciseId === id);
+function bibPicker() {
+  return `<div class="bibs">${[0, 1].map((i) => `
+      <button class="bib" data-bib="${i}" style="background:${bib(i).color};color:${bib(i).text}">
+        <span>${bib(i).name}</span><small>tippen ⇄</small></button>`).join('')}</div>`;
+}
+function wireBibPicker(rerender) {
+  $$('[data-bib]').forEach((b) => b.onclick = () => { swapBib(+b.dataset.bib); rerender(); });
+}
+
+const formatHtml = (ex) => `<span class="va">${esc(ex.format[0])}</span><span class="vs">${esc(ex.format[1])}</span><span class="vb">${esc(ex.format[2])}</span>`;
+
+/* ---- Startseite ---- */
+function renderHome() {
+  chrome({});
   view.innerHTML = `
-    <div class="card stack">
-      ${ex.category ? `<span class="tag">${esc(ex.category)}</span>` : ''}
-      <div><strong>${exSummary(ex)}</strong></div>
-      <div>${teamsLine(ex.teams)}</div>
-      ${ex.description ? `<div class="pre">${esc(ex.description)}</div>` : ''}
+    ${teamHead('Training')}
+    <div class="section-title" style="margin-top:8px">Leibchen heute</div>
+    ${bibPicker()}
+    <div class="section-title">Übungen</div>
+    ${EXERCISES.map((ex) => `
+      <button class="ex-card" data-ex="${ex.id}">
+        <div class="grow">
+          <div class="t">${esc(ex.title)}</div>
+          <div class="f">${formatHtml(ex)}</div>
+          <div class="m">${esc(ex.focus)} · ${ex.players} Spieler · Runde ${fmt(durationOf(ex))}</div>
+        </div>
+        <span class="play" data-play="${ex.id}" aria-label="Starten">▶</span>
+      </button>`).join('')}`;
+  wireBibPicker(renderHome);
+  view.querySelectorAll('[data-ex]').forEach((c) => c.onclick = (ev) => {
+    const ex = getEx(c.dataset.ex);
+    if (ev.target.closest('[data-play]')) { ensureAudio(); openLive(ex); }
+    else location.hash = `#/ex/${ex.id}`;
+  });
+}
+
+/* ---- Übungsblatt ---- */
+function renderExercise(ex) {
+  chrome({ back: '#/' });
+  const A = bib(0), B = bib(1);
+  const running = db.live && db.live.exId === ex.id;
+  view.innerHTML = `
+    ${teamHead(ex.focus)}
+    <h1 class="ex-title">${esc(ex.title)}</h1>
+    <div class="format-row"><div class="ex-format">${formatHtml(ex)}</div><span class="pill">${ex.players} Spieler</span></div>
+    ${DIAGRAMS[ex.diagram] ? DIAGRAMS[ex.diagram](A.color, B.color) : ''}
+    <div class="legend">
+      <span><i style="background:${A.color}"></i>Gruppe ${A.name}</span>
+      <span><i style="background:${B.color}"></i>Gruppe ${B.name}</span>
+      ${ex.legendZone ? `<span><i class="zone"></i>${esc(ex.legendZone)}</span>` : ''}
     </div>
-    <button class="btn primary block" id="start" style="min-height:60px;font-size:20px">▶ Übung starten</button>
-    <h2>Verlauf (${hist.length})</h2>
-    ${hist.length ? `<div id="hist">${hist.map(resultLine).join('')}</div>` : '<div class="empty">Noch keine Durchgänge gespeichert.</div>'}
-    ${hist.length > 1 ? statsBlock(ex, hist) : ''}`;
-  $('#editBtn').onclick = () => { location.hash = `#/ex/${id}/edit`; };
-  $('#start').onclick = () => { ensureAudio(); startLive(ex); };
-  const h = $('#hist');
-  if (h) h.onclick = (ev) => { const r = ev.target.closest('[data-res]'); if (r) location.hash = `#/result/${r.dataset.res}`; };
-}
-
-function statsBlock(ex, hist) {
-  // Durchschnitt pro Team (nach Teamname)
-  const by = {};
-  for (const r of hist) r.teams.forEach((t, i) => { (by[t.name] ||= []).push(r.totals[i]); });
-  return `<h2>Statistik</h2><div class="card"><table class="rounds">
-    <thead><tr><th>Team</th><th>Ø</th><th>Max</th><th>Durchgänge</th></tr></thead>
-    <tbody>${Object.entries(by).map(([n, v]) => `<tr><td>${esc(n)}</td>
-      <td>${(v.reduce((a, b) => a + b, 0) / v.length).toFixed(1)}</td><td>${Math.max(...v)}</td><td>${v.length}</td></tr>`).join('')}
-    </tbody></table></div>`;
-}
-
-/* ---- Edit ---- */
-function renderEdit(id) {
-  const orig = id ? getEx(id) : null;
-  if (id && !orig) { location.hash = '#/'; return; }
-  const ex = orig ? structuredClone(orig) : {
-    id: uid(), name: '', category: state.cat || '', description: '',
-    rounds: 1, roundSec: 300, pauseSec: 60,
-    teams: [{ name: 'Rot', color: '#e53935' }, { name: 'Blau', color: '#1e88e5' }],
-  };
-  setChrome({ title: orig ? 'Übung bearbeiten' : 'Neue Übung', back: orig ? `#/ex/${id}` : '#/', tab: 'lib' });
-
-  const timeField = (key, label) => `
-    <label class="field"><span>${label}</span>
-      <div class="time-input">
-        <input class="input" type="number" inputmode="numeric" min="0" max="180" data-t="${key}-m" value="${Math.floor(ex[key] / 60)}"> min
-        <input class="input" type="number" inputmode="numeric" min="0" max="59" data-t="${key}-s" value="${ex[key] % 60}"> s
-      </div></label>`;
-
-  view.innerHTML = `
-    <form id="f" class="stack" autocomplete="off">
-      <label class="field"><span>Name</span><input class="input" name="name" required value="${esc(ex.name)}" placeholder="z. B. Rondo 4 gegen 2"></label>
-      <label class="field"><span>Kategorie</span><input class="input" name="category" list="cats" value="${esc(ex.category)}" placeholder="z. B. Aufwärmen, Spielform, Abschluss">
-        <datalist id="cats">${categories().map((c) => `<option value="${esc(c)}">`).join('')}</datalist></label>
-      <label class="field"><span>Beschreibung / Regeln / Punktesystem</span><textarea class="input" name="description" placeholder="Feldgrösse, Ablauf, wofür gibt es Punkte…">${esc(ex.description)}</textarea></label>
-      <div class="card stack">
-        <label class="field"><span>Anzahl Runden</span><input class="input" type="number" inputmode="numeric" min="1" max="50" name="rounds" value="${ex.rounds}"></label>
-        ${timeField('roundSec', 'Dauer pro Runde (0 = Stoppuhr ohne Ende)')}
-        ${timeField('pauseSec', 'Pause zwischen den Runden')}
+    <div class="section-title">So geht's – Ablauf im Bild</div>
+    <ol class="steps">${ex.steps.map((s) => `<li><span>${esc(s)}</span></li>`).join('')}</ol>
+    <div class="section-title">Punkt</div>
+    <ul class="points">${ex.points.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
+    ${ex.note ? `<div class="note">${esc(ex.note)}</div>` : ''}
+    ${ex.source ? `<div class="source">${esc(ex.source)}</div>` : ''}
+    <div class="dock">
+      <div class="stepper">
+        <button id="dMinus" aria-label="Kürzer">−</button>
+        <div class="val">${fmt(durationOf(ex))}<small>pro Runde</small></div>
+        <button id="dPlus" aria-label="Länger">+</button>
       </div>
-      <div class="card">
-        <div class="field"><span class="muted small">Teams / Punktezähler</span></div>
-        <div id="teams"></div>
-        <button type="button" class="btn block" id="addTeam">+ Team hinzufügen</button>
-      </div>
-      <button class="btn primary block" type="submit">Speichern</button>
-      ${orig ? '<button class="btn danger block" type="button" id="del">Übung löschen</button>' : ''}
-    </form>`;
-
-  const renderTeams = () => {
-    $('#teams').innerHTML = ex.teams.map((t, i) => `
-      <div class="team-row">
-        <span class="dot" style="background:${t.color};width:22px;height:22px"></span>
-        <input class="input" data-team="${i}" value="${esc(t.name)}" placeholder="Teamname">
-        ${ex.teams.length > 1 ? `<button type="button" class="btn" data-rm="${i}" aria-label="Entfernen">✕</button>` : ''}
-      </div>
-      <div class="color-pick">${COLORS.map((c) => `<button type="button" style="background:${c}" class="${c === t.color ? 'sel' : ''}" data-col="${i}" data-c="${c}"></button>`).join('')}</div>`).join('');
-    $('#addTeam').hidden = ex.teams.length >= 6;
-  };
-  renderTeams();
-  $('#teams').oninput = (ev) => { const i = ev.target.dataset.team; if (i != null) ex.teams[i].name = ev.target.value; };
-  $('#teams').onclick = (ev) => {
-    const rm = ev.target.closest('[data-rm]'), col = ev.target.closest('[data-col]');
-    if (rm) { ex.teams.splice(+rm.dataset.rm, 1); renderTeams(); }
-    if (col) { ex.teams[+col.dataset.col].color = col.dataset.c; renderTeams(); }
-  };
-  $('#addTeam').onclick = () => {
-    const used = ex.teams.map((t) => t.color);
-    ex.teams.push({ name: `Team ${ex.teams.length + 1}`, color: COLORS.find((c) => !used.includes(c)) || COLORS[0] });
-    renderTeams();
-  };
-  $('#f').onsubmit = (ev) => {
-    ev.preventDefault();
-    const f = ev.target.elements;
-    const t = (k) => Math.max(0, parseInt($(`[data-t="${k}"]`).value, 10) || 0);
-    ex.name = f.name.value.trim() || 'Unbenannte Übung';
-    ex.category = f.category.value.trim();
-    ex.description = f.description.value.trim();
-    ex.rounds = Math.min(50, Math.max(1, parseInt(f.rounds.value, 10) || 1));
-    ex.roundSec = t('roundSec-m') * 60 + Math.min(59, t('roundSec-s'));
-    ex.pauseSec = t('pauseSec-m') * 60 + Math.min(59, t('pauseSec-s'));
-    ex.teams = ex.teams.map((tm, i) => ({ ...tm, name: tm.name.trim() || `Team ${i + 1}` }));
-    ex.updatedAt = Date.now();
-    if (orig) Object.assign(orig, ex);
-    else { ex.createdAt = Date.now(); db.exercises.push(ex); }
+      <button class="btn primary grow" id="go">${running ? '▶ Weiter' : '▶ Start'}</button>
+    </div>`;
+  const step = (d) => {
+    db.durations[ex.id] = Math.min(30 * 60, Math.max(30, durationOf(ex) + d));
     save();
-    location.hash = `#/ex/${ex.id}`;
+    $('.stepper .val').innerHTML = `${fmt(durationOf(ex))}<small>pro Runde</small>`;
   };
-  const del = $('#del');
-  if (del) del.onclick = () => {
-    if (!confirm(`„${orig.name}“ löschen? Gespeicherte Ergebnisse bleiben im Verlauf.`)) return;
-    db.exercises = db.exercises.filter((e) => e.id !== id);
-    save(); location.hash = '#/';
-  };
+  $('#dMinus').onclick = () => step(-30);
+  $('#dPlus').onclick = () => step(30);
+  $('#go').onclick = () => { ensureAudio(); openLive(ex); };
 }
 
 /* ---- Live ---- */
 function renderLive() {
   const l = db.live;
   if (!l) { location.hash = '#/'; return; }
-  setChrome({ title: l.name, tab: 'live', back: `#/ex/${l.exerciseId}` });
+  const ex = getEx(l.exId);
+  chrome({ title: ex.title, back: `#/ex/${ex.id}`, gear: false });
   view.innerHTML = `
     <div class="live">
       <div class="phase" id="phase"></div>
-      <div class="clock" id="clock">0:00</div>
-      <div class="progress" id="prog"><div></div></div>
+      <div class="clock" id="clock"></div>
+      <div class="progress"><div id="prog"></div></div>
       <div class="controls">
-        <button class="btn" id="cBack" ${l.idx === 0 ? 'disabled' : ''}>⏮</button>
-        <button class="btn primary" id="cToggle">${l.done ? '✔ Fertig' : l.running ? '⏸ Pause' : '▶ Start'}</button>
-        <button class="btn" id="cSkip">⏭</button>
-      </div>
-      <div class="controls2">
-        <button class="btn" id="cRestart">↺ Neu</button>
-        <button class="btn" id="cPlus">+30 s</button>
+        <button class="btn" id="cReset">↺ Zeit</button>
+        <button class="btn primary" id="cMain"></button>
         <button class="btn" id="cUndo">↶ Undo</button>
       </div>
-      <div class="scores ${l.teams.length === 1 ? 'one' : ''}" id="scores">
-        ${l.teams.map((t, i) => `
-          <div class="score-tile" data-team="${i}" style="background:${t.color};color:${textOn(t.color)}">
-            <div class="tname">${esc(t.name)}</div>
-            <div class="tval" id="tv${i}">0</div>
-            <div class="tround" id="tr${i}"></div>
-            <button class="minus" data-minus="${i}" aria-label="Minus">−1</button>
-          </div>`).join('')}
-      </div>
-      <button class="btn primary block" id="cFinish" style="min-height:56px">Beenden &amp; speichern</button>
-      <button class="btn danger block" id="cDiscard">Verwerfen</button>
+      <div class="scores">${[0, 1].map((i) => `
+        <div class="tile" data-team="${i}" style="background:${bib(i).color};color:${bib(i).text}">
+          <button class="swap" data-swap="${i}">${bib(i).name} ⇄</button>
+          <div class="val" id="v${i}">0</div>
+          <div class="rnd" id="r${i}"></div>
+          <button class="minus" data-minus="${i}" aria-label="Minus">−1</button>
+        </div>`).join('')}</div>
+      <button class="btn ghost" id="cNew">Neu beginnen (alles auf 0)</button>
     </div>`;
-  $('#cToggle').onclick = live.toggle;
-  $('#cBack').onclick = live.back;
-  $('#cSkip').onclick = live.skip;
-  $('#cRestart').onclick = live.restartPhase;
-  $('#cPlus').onclick = () => live.addTime(30);
+  const main = $('#cMain');
+  main.textContent = l.over ? `▶ Runde ${l.round + 1}` : l.running ? '⏸ Pause' : (l.acc > 0 ? '▶ Weiter' : '▶ Start');
+  $('#cReset').onclick = live.resetTime;
+  main.onclick = live.main;
   $('#cUndo').onclick = live.undo;
-  $('#cFinish').onclick = live.finish;
-  $('#cDiscard').onclick = live.discard;
-  $('#scores').onclick = (ev) => {
+  $('#cNew').onclick = live.newGame;
+  $('.scores').onclick = (ev) => {
+    const sw = ev.target.closest('[data-swap]');
+    if (sw) { swapBib(+sw.dataset.swap); return renderLive(); }
     const m = ev.target.closest('[data-minus]');
-    if (m) { ev.stopPropagation(); return live.score(+m.dataset.minus, -1); }
-    const tile = ev.target.closest('[data-team]');
-    if (tile) live.score(+tile.dataset.team, 1);
+    if (m) return live.score(+m.dataset.minus, -1);
+    const t = ev.target.closest('[data-team]');
+    if (t) live.score(+t.dataset.team, 1);
   };
   if (l.running) keepAwake(true);
   updateScores();
-  updateLiveClock();
+  updateClock();
 }
 
-function updateLiveClock() {
-  const l = db.live;
-  const clock = $('#clock');
+function updateClock() {
+  const l = db.live, clock = $('#clock');
   if (!l || !clock) return;
-  const ph = l.phases[l.idx];
   const el = elapsedMs(l) / 1000;
-  let shown, frac = 0;
-  if (ph.dur) { const rem = Math.max(0, ph.dur - el); shown = Math.ceil(rem - 0.0001); frac = Math.min(1, Math.max(0, el / ph.dur)); }
-  else shown = Math.floor(el);
+  const rem = Math.max(0, l.dur - el);
+  const shown = Math.ceil(rem - 0.0001);
   clock.textContent = fmt(shown);
-  clock.classList.toggle('warn', !!ph.dur && ph.type === 'work' && shown <= 10 && !l.done);
-  const workCount = l.rounds;
-  const phase = $('#phase');
-  phase.className = 'phase ' + (l.done ? 'done' : ph.type);
-  phase.textContent = l.done ? 'Übung beendet'
-    : ph.type === 'pause' ? `Pause – nächste: Runde ${ph.round + 1}/${workCount}`
-    : workCount > 1 ? `Runde ${ph.round} / ${workCount}${ph.dur ? '' : ' · Stoppuhr'}` : (ph.dur ? 'Läuft' : 'Stoppuhr');
-  if (!l.running && !l.done) phase.textContent += ' · pausiert';
-  const prog = $('#prog');
-  prog.className = 'progress ' + ph.type;
-  prog.firstElementChild.style.width = (ph.dur ? frac * 100 : 0) + '%';
+  clock.className = 'clock' + (l.over ? ' over' : (l.running && shown <= 10 ? ' warn' : ''));
+  const ph = $('#phase');
+  ph.className = 'phase ' + (l.over ? 'over' : l.running ? 'run' : '');
+  ph.textContent = l.over ? `Runde ${l.round} vorbei` : `Runde ${l.round}${!l.running && l.acc > 0 ? ' · pausiert' : ''}`;
+  $('#prog').style.width = Math.min(100, (el / l.dur) * 100) + '%';
 }
 
-function updateScores(bumpTeam) {
+function updateScores(bump) {
   const l = db.live; if (!l) return;
-  const { per, tot } = liveScores(l);
-  const round = l.phases[l.idx].round;
-  l.teams.forEach((_, i) => {
-    const v = $(`#tv${i}`); if (!v) return;
+  const { tot, cur } = scores(l);
+  [0, 1].forEach((i) => {
+    const v = $(`#v${i}`); if (!v) return;
     v.textContent = tot[i];
-    $(`#tr${i}`).textContent = l.rounds > 1 ? `Runde ${round}: ${per[round - 1][i]}` : '';
-    if (i === bumpTeam) { v.classList.remove('bump'); void v.offsetWidth; v.classList.add('bump'); }
+    $(`#r${i}`).textContent = l.round > 1 ? `Runde ${l.round}: ${cur[i]}` : '';
+    if (i === bump) { v.classList.remove('bump'); void v.offsetWidth; v.classList.add('bump'); }
   });
   const u = $('#cUndo'); if (u) u.disabled = !l.events.length;
 }
 
-/* ---- Result ---- */
-function renderResult(id) {
-  const r = getRes(id);
-  if (!r) { location.hash = '#/history'; return; }
-  const exists = !!getEx(r.exerciseId);
-  setChrome({ title: r.name, back: exists ? `#/ex/${r.exerciseId}` : '#/history', tab: 'history' });
-  const winner = r.totals.length > 1 ? (() => {
-    const max = Math.max(...r.totals);
-    const w = r.totals.map((v, i) => v === max ? i : -1).filter((i) => i >= 0);
-    return w.length === 1 ? `🏆 ${esc(r.teams[w[0]].name)}` : 'Unentschieden';
-  })() : '';
-  view.innerHTML = `
-    <div class="card stack" style="text-align:center">
-      <div class="muted">${esc(fmtDate(r.date))} · gespielt ${fmt(r.playedSec || 0)}</div>
-      <div class="big-score">${r.teams.map((t, i) => `<div class="team"><span style="color:${t.color === '#f5f5f5' ? 'inherit' : t.color}">${r.totals[i]}</span><small>${esc(t.name)}</small></div>`).join('<div class="muted">:</div>')}</div>
-      ${winner ? `<div><strong>${winner}</strong></div>` : ''}
-    </div>
-    ${r.rounds.length > 1 ? `<div class="card"><table class="rounds">
-      <thead><tr><th>Runde</th>${r.teams.map((t) => `<th>${esc(t.name)}</th>`).join('')}</tr></thead>
-      <tbody>${r.rounds.map((row, k) => `<tr><td>${k + 1}</td>${row.map((v) => `<td>${v}</td>`).join('')}</tr>`).join('')}</tbody>
-      <tfoot><tr><td>Total</td>${r.totals.map((v) => `<td>${v}</td>`).join('')}</tr></tfoot>
-    </table></div>` : ''}
-    <label class="field"><span>Notiz (z. B. wer war in welchem Team, Beobachtungen)</span>
-      <textarea class="input" id="note">${esc(r.note)}</textarea></label>
-    <div class="stack" style="margin-top:12px">
-      ${exists ? '<button class="btn primary block" id="again">▶ Nochmal starten</button>' : ''}
-      <button class="btn danger block" id="delRes">Ergebnis löschen</button>
-    </div>`;
-  $('#note').oninput = (ev) => { r.note = ev.target.value; save(); };
-  const again = $('#again');
-  if (again) again.onclick = () => { ensureAudio(); startLive(getEx(r.exerciseId)); };
-  $('#delRes').onclick = () => {
-    if (!confirm('Ergebnis löschen?')) return;
-    db.results = db.results.filter((x) => x.id !== id);
-    save(); history.back();
-  };
-}
-
-/* ---- History ---- */
-function renderHistory() {
-  setChrome({ title: 'Verlauf', tab: 'history' });
-  if (!db.results.length) { view.innerHTML = '<div class="empty">Noch keine Ergebnisse. Starte eine Übung und tippe am Ende auf „Beenden &amp; speichern“.</div>'; return; }
-  const groups = new Map();
-  for (const r of [...db.results].sort((a, b) => b.date - a.date)) {
-    const k = fmtDay(r.date);
-    if (!groups.has(k)) groups.set(k, []);
-    groups.get(k).push(r);
-  }
-  view.innerHTML = [...groups].map(([day, list]) => `
-    <h2>${esc(day)}</h2>
-    ${list.map((r) => `<div class="card res-item" data-res="${r.id}">
-      <div class="grow"><div><strong>${esc(r.name)}</strong></div>
-        <div class="muted small">${new Date(r.date).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' })} · ${r.teams.map((t) => esc(t.name)).join(' – ')}</div></div>
-      <div class="sc">${r.totals.join(' : ')}</div></div>`).join('')}`).join('');
-  view.onclick = (ev) => {
-    if (!location.hash.startsWith('#/history')) return;
-    const r = ev.target.closest('[data-res]'); if (r) location.hash = `#/result/${r.dataset.res}`;
-  };
-}
-
-/* ---- Settings ---- */
+/* ---- Einstellungen ---- */
 function renderSettings() {
-  setChrome({ title: 'Einstellungen', tab: 'settings' });
+  chrome({ title: 'Einstellungen', back: '#/', gear: false });
   const s = db.settings;
   view.innerHTML = `
-    <div class="card">
-      <label class="switch"><span>Ton am Ende jeder Phase</span><input type="checkbox" data-s="sound" ${s.sound ? 'checked' : ''}></label>
-      <label class="switch"><span>Countdown-Piepser (3‑2‑1)</span><input type="checkbox" data-s="countdown" ${s.countdown ? 'checked' : ''}></label>
+    <div class="panel" style="margin-top:8px">
+      <label class="switch"><span>Ton am Ende der Runde</span><input type="checkbox" data-s="sound" ${s.sound ? 'checked' : ''}></label>
+      <label class="switch"><span>Countdown-Piepser 3‑2‑1</span><input type="checkbox" data-s="countdown" ${s.countdown ? 'checked' : ''}></label>
       <label class="switch"><span>Vibration</span><input type="checkbox" data-s="vibrate" ${s.vibrate ? 'checked' : ''}></label>
-      <button class="btn block" id="test" style="margin-top:8px">🔊 Signal testen</button>
     </div>
-    <h2>Daten sichern</h2>
-    <div class="card stack">
-      <div class="muted small">Alle Daten liegen nur auf diesem Handy. Mach ab und zu ein Backup, z. B. in Google Drive.</div>
-      <button class="btn block" id="exp">⬇ Backup exportieren</button>
-      <label class="btn block">⬆ Backup importieren<input type="file" id="imp" accept="application/json,.json" hidden></label>
-    </div>
-    <div class="muted small" style="text-align:center;margin-top:20px">${db.exercises.length} Übungen · ${db.results.length} Ergebnisse</div>`;
+    <button class="btn block" id="test" style="margin-top:14px">🔊 Signal testen</button>
+    <div class="hint" style="text-align:center;margin-top:16px">Tipp: Medienlautstärke am Handy aufdrehen.</div>`;
   $$('[data-s]').forEach((cb) => cb.onchange = () => { s[cb.dataset.s] = cb.checked; save(); });
-  $('#test').onclick = () => { ensureAudio(); signalPhaseEnd(false); };
-  $('#exp').onclick = () => {
-    const data = { ...db, live: null };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `coach-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  };
-  $('#imp').onchange = async (ev) => {
-    const file = ev.target.files[0]; if (!file) return;
-    try {
-      const data = JSON.parse(await file.text());
-      if (!Array.isArray(data.exercises) || !Array.isArray(data.results)) throw new Error('Keine gültige Coach-Sicherung');
-      if (!confirm(`Backup mit ${data.exercises.length} Übungen und ${data.results.length} Ergebnissen laden? Die aktuellen Daten werden ersetzt.`)) return;
-      db = { ...seed(), ...data, live: null };
-      db.settings = Object.assign({ sound: true, vibrate: true, countdown: true }, db.settings);
-      save(); alert('Backup geladen.'); renderSettings();
-    } catch (e) { alert('Import fehlgeschlagen: ' + e.message); }
-  };
+  $('#test').onclick = () => { ensureAudio(); signalEnd(); };
 }
 
-/* ============ Boot ============ */
+/* ============ Start ============ */
+applyColors();
 route();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});

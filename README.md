@@ -1,32 +1,23 @@
-# Coach – Trainingstimer für Fussballtraining
+# Coach – Trainingstimer U9 Lamine Yamal
 
-Persönliche Web-App (PWA) fürs Training auf dem Handy:
+Persönliche Web-App (PWA) fürs Fussballtraining auf dem Handy.
 
-- **Übungsbibliothek** mit Kategorien, Suche, Beschreibung/Regeln
-- **Timer** pro Übung: Runden, Dauer pro Runde, Pausen, Ton- und Vibrationssignal, 3‑2‑1-Countdown; der Bildschirm bleibt an
-- **Punktezähler** pro Team (1–6 Teams, eigene Namen und Farben), Punkte pro Runde, Undo
-- **Verlauf** mit Ergebnis pro Durchgang, Notizen und Statistik pro Übung
-- Läuft **offline**; alle Daten bleiben auf dem Handy (Backup als JSON-Export)
+- **Übungsblatt** mit Feldskizze (in den Leibchenfarben), Ablauf und Punkteregeln
+- **Zwei Gruppen**: Standard Orange und Grün, per Tippen auf Pink umstellbar
+- **Timer** pro Runde (Dauer auf dem Übungsblatt mit − / + einstellbar), Ton- und Vibrationssignal am Ende,
+  3‑2‑1-Countdown; die nächste Runde startest du selbst
+- **Punktezähler**: Kachel antippen = +1, −1 und Undo; Punkte laufen über alle Runden weiter
+- Läuft **offline**, Bildschirm bleibt während der Runde an
 
-## Aufs Handy bringen
+App: https://messi18122022.github.io/coach/ (in Chrome öffnen → ⋮ → App installieren)
 
-1. Auf GitHub: *Settings → Pages → Build and deployment → Source: **GitHub Actions***.
-2. Der Workflow `.github/workflows/pages.yml` veröffentlicht den Ordner `app/` bei jedem Push.
-3. Die URL (z. B. `https://<user>.github.io/coach/`) auf dem Handy in **Chrome** öffnen →
-   Menü ⋮ → **Zum Startbildschirm hinzufügen / App installieren**.
+## Neue Übung hinzufügen
+
+In `app/exercises.js` ein Objekt zu `EXERCISES` hinzufügen. Für die Feldskizze eine Funktion in
+`DIAGRAMS` (`app/app.js`) ergänzen. Danach in `app/sw.js` die `VERSION` erhöhen.
 
 ## Lokal ausprobieren
 
 ```bash
 cd app && python3 -m http.server 8000
-```
-
-## Struktur
-
-```
-app/index.html            Grundgerüst
-app/app.js                Logik (Bibliothek, Timer, Punkte, Verlauf)
-app/styles.css            Design (hell/dunkel automatisch)
-app/sw.js                 Offline-Cache (bei Änderungen VERSION erhöhen)
-app/manifest.webmanifest  App-Name, Icons
 ```

@@ -3,27 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0f7a3d">
+  <meta name="theme-color" content="#0a1128">
   <meta name="mobile-web-app-capable" content="yes">
   <title>Coach</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="preload" href="fonts/bebas-neue-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <div class="stripe" id="stripe"><span></span><span></span></div>
   <header class="topbar">
     <button class="icon-btn" id="backBtn" aria-label="Zurück" hidden>‹</button>
-    <h1 id="title">Coach</h1>
-    <span class="topbar-right" id="topRight"></span>
+    <div class="grow" id="topTitle"></div>
+    <button class="icon-btn small" id="gearBtn" aria-label="Einstellungen">⚙</button>
   </header>
-  <div id="liveBanner" hidden></div>
   <main id="view"></main>
-  <nav class="tabbar" id="tabbar">
-    <a href="#/" data-tab="lib"><span>📋</span>Übungen</a>
-    <a href="#/history" data-tab="history"><span>📈</span>Verlauf</a>
-    <a href="#/settings" data-tab="settings"><span>⚙️</span>Einstellungen</a>
-  </nav>
+  <script src="exercises.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

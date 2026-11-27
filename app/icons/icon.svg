@@ -1,10 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#0f7a3d"/>
-  <rect x="56" y="96" width="400" height="320" rx="18" fill="none" stroke="#fff" stroke-width="14" opacity=".55"/>
-  <line x1="256" y1="96" x2="256" y2="416" stroke="#fff" stroke-width="14" opacity=".55"/>
-  <circle cx="256" cy="256" r="150" fill="#fff"/>
-  <circle cx="256" cy="256" r="122" fill="none" stroke="#0f7a3d" stroke-width="18"/>
-  <line x1="256" y1="256" x2="256" y2="168" stroke="#0f7a3d" stroke-width="20" stroke-linecap="round"/>
-  <line x1="256" y1="256" x2="316" y2="290" stroke="#0f7a3d" stroke-width="20" stroke-linecap="round"/>
-  <rect x="232" y="78" width="48" height="34" rx="8" fill="#fff"/>
+  <rect width="512" height="512" fill="#0a1128"/>
+  <rect x="0" y="0" width="256" height="34" fill="#ff8a1f"/>
+  <rect x="256" y="0" width="256" height="34" fill="#2ecc71"/>
+  <circle cx="256" cy="276" r="160" fill="#fff"/>
+  <circle cx="256" cy="276" r="134" fill="#0a1128"/>
+  <path d="M256 276 L256 142 A134 134 0 0 1 382 230 Z" fill="#ff4d5e"/>
+  <line x1="256" y1="276" x2="256" y2="176" stroke="#fff" stroke-width="22" stroke-linecap="round"/>
+  <line x1="256" y1="276" x2="322" y2="314" stroke="#fff" stroke-width="22" stroke-linecap="round"/>
+  <circle cx="256" cy="276" r="16" fill="#fff"/>
+  <rect x="230" y="88" width="52" height="38" rx="9" fill="#fff"/>
 </svg>
