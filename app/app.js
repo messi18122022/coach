@@ -25,6 +25,7 @@ const defaults = () => ({
   settings: { sound: true, vibrate: true, countdown: true },
   live: null,
   today: null,
+  plan: [],
 });
 let db;
 try { db = JSON.parse(localStorage.getItem(KEY)); } catch { db = null; }
@@ -36,6 +37,21 @@ try { localStorage.removeItem('coach.v1'); } catch { /* alte Version */ }
 
 function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch { /* voll */ } }
 const getEx = (id) => EXERCISES.find((e) => e.id === id);
+if (!Array.isArray(db.plan)) db.plan = [];
+db.plan = db.plan.filter((id) => EXERCISES.some((e) => e.id === id));
+const isPlanned = (id) => db.plan.includes(id);
+function togglePlan(id) {
+  db.plan = isPlanned(id) ? db.plan.filter((x) => x !== id) : [...db.plan, id];
+  save();
+  updatePlanBadge();
+}
+const planChip = (id) => isPlanned(id)
+  ? `<span class="today-chip on" data-plan="${id}" role="button" aria-label="Von heute entfernen">✓ Heute</span>`
+  : `<span class="today-chip" data-plan="${id}" role="button" aria-label="Für heute markieren">+ Heute</span>`;
+function updatePlanBadge() {
+  const b = document.getElementById('planBadge');
+  if (b) { b.textContent = db.plan.length; b.hidden = !db.plan.length; }
+}
 const durationOf = (ex) => db.durations[ex.id] || ex.defaultSec;
 const bib = (i) => i < 2 ? BIBS[db.bibs[i]] : BIBS[BIB_ORDER.find((k) => !db.bibs.includes(k))];
 const teamCount = (ex) => ex.teams || 2;
@@ -365,6 +381,7 @@ function chrome({ title = '', back = null, gear = true, tab = null }) {
   bb.hidden = !back;
   bb.onclick = back ? () => { location.hash = back; } : null;
   $('#gearBtn').hidden = !gear;
+  updatePlanBadge();
   window.scrollTo(0, 0);
 }
 
@@ -375,6 +392,7 @@ function route() {
   if (a === 'live' && db.live) return renderLive();
   if (a === 'settings') return renderSettings();
   if (a === 'list') return renderList();
+  if (a === 'heute') return renderHeute();
   location.hash = '#/';
 }
 window.addEventListener('hashchange', route);
@@ -417,7 +435,7 @@ function exCard(ex) {
       <div class="grow">
         <div class="t">${esc(ex.title)}</div>
         <div class="f">${formatHtml(ex)}</div>
-        <div class="m">Runde ${fmt(durationOf(ex))}</div>
+        <div class="m"><span>Runde ${fmt(durationOf(ex))}</span>${planChip(ex.id)}</div>
       </div>
       <span class="play" data-play="${ex.id}" aria-label="Starten">▶</span>
     </button>`;
@@ -425,6 +443,12 @@ function exCard(ex) {
 function wireCards() {
   view.querySelectorAll('[data-ex]').forEach((c) => c.onclick = (ev) => {
     const ex = getEx(c.dataset.ex);
+    if (ev.target.closest('[data-plan]')) {
+      togglePlan(ex.id);
+      if (location.hash.startsWith('#/heute')) return renderHeute();
+      $$(`[data-plan="${ex.id}"]`).forEach((el) => { el.outerHTML = planChip(ex.id); });
+      return;
+    }
     if (ev.target.closest('[data-play]')) { ensureAudio(); openLive(ex); }
     else location.hash = `#/ex/${ex.id}`;
   });
@@ -472,6 +496,23 @@ function renderList() {
   wireCards();
 }
 
+
+/* ---- Heute: markierte Übungen ---- */
+function renderHeute() {
+  lastTab = '#/heute';
+  chrome({ title: 'Heute', tab: 'heute' });
+  const list = db.plan.map(getEx).filter(Boolean);
+  view.innerHTML = list.length ? `
+    <div class="section-title" style="margin-top:8px">${list.length === 1 ? '1 Übung' : `${list.length} Übungen`} für heute</div>
+    ${list.map((ex, i) => `<div class="plan-item"><span class="plan-no">${i + 1}</span>${exCard(ex)}</div>`).join('')}
+    <button class="btn ghost block" id="planClear">Liste leeren</button>`
+    : `<div class="empty" style="margin-top:40px">Noch nichts für heute markiert.<br><br>Tippe bei einer Übung auf <b>+ Heute</b>, dann erscheint sie hier.</div>
+       <a class="btn block" href="#/list" style="margin-top:8px">Zu den Übungen</a>`;
+  wireCards();
+  const c = $('#planClear');
+  if (c) c.onclick = () => { if (confirm('Alle Übungen von heute entfernen?')) { db.plan = []; save(); renderHeute(); } };
+}
+
 /* ---- Übungsblatt ---- */
 function renderExercise(ex) {
   chrome({ back: lastTab });
@@ -481,6 +522,7 @@ function renderExercise(ex) {
     ${teamHead(ex.focus)}
     <h1 class="ex-title">${esc(ex.title)}</h1>
     <div class="format-row"><div class="ex-format">${formatHtml(ex)}</div><span class="pill">${ex.players} Spieler</span></div>
+    <button class="btn block plan-btn ${isPlanned(ex.id) ? 'on' : ''}" id="planBtn">${isPlanned(ex.id) ? '✓ Für heute markiert' : '+ Für heute markieren'}</button>
     ${DIAGRAMS[ex.diagram] ? DIAGRAMS[ex.diagram](A.color, B.color, ex.diagramOpts, C.color) : ''}
     <div class="legend">
       ${teamIdx(ex).map((i) => `<span><i style="background:${bib(i).color}"></i>Team ${bib(i).name}</span>`).join('')}
@@ -517,6 +559,12 @@ function renderExercise(ex) {
   $('#dMinus').onclick = () => step(-30);
   $('#dPlus').onclick = () => step(30);
   $('#go').onclick = () => { ensureAudio(); openLive(ex); };
+  $('#planBtn').onclick = () => {
+    togglePlan(ex.id);
+    const b = $('#planBtn');
+    b.classList.toggle('on', isPlanned(ex.id));
+    b.textContent = isPlanned(ex.id) ? '✓ Für heute markiert' : '+ Für heute markieren';
+  };
 }
 
 /* ---- Live ---- */
@@ -600,7 +648,7 @@ function renderSettings() {
       <label class="switch"><span>Vibration</span><input type="checkbox" data-s="vibrate" ${s.vibrate ? 'checked' : ''}></label>
     </div>
     <button class="btn block" id="test" style="margin-top:14px">🔊 Signal testen</button>
-    <div class="hint" style="text-align:center;margin-top:16px">Tipp: Medienlautstärke am Handy aufdrehen.<br>App-Version 10</div>`;
+    <div class="hint" style="text-align:center;margin-top:16px">Tipp: Medienlautstärke am Handy aufdrehen.<br>App-Version 11</div>`;
   $$('[data-s]').forEach((cb) => cb.onchange = () => { s[cb.dataset.s] = cb.checked; save(); });
   $('#test').onclick = () => { ensureAudio(); signalEnd(); };
 }

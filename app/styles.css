@@ -235,3 +235,23 @@ ul.points.coach li::before { background: #2ecc71; border-radius: 50%; transform:
 .ex-card .count b { font-size: 40px; }
 .ex-card .count small { font-size: 10px; letter-spacing: .02em; }
 .play { width: 50px; height: 50px; font-size: 20px; }
+
+/* Heute markieren */
+.ex-card .m { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+.today-chip {
+  display: inline-flex; align-items: center; min-height: 32px; padding: 4px 12px; border-radius: 999px;
+  border: 1.5px solid var(--line); color: var(--muted); font-weight: 700; font-size: 13px; letter-spacing: .04em; white-space: nowrap;
+}
+.today-chip.on { background: #ffd23f; border-color: #ffd23f; color: #1d1600; }
+.today-chip:active { transform: scale(.95); }
+.plan-btn { margin-top: 14px; min-height: 48px; font-size: 16px; color: var(--muted); }
+.plan-btn.on { background: #ffd23f; border-color: #ffd23f; color: #1d1600; }
+.plan-item { display: flex; align-items: center; gap: 8px; }
+.plan-item .ex-card { flex: 1; min-width: 0; }
+.plan-no { flex: none; width: 22px; text-align: center; font-family: var(--head); font-size: 26px; color: var(--muted); margin-bottom: 12px; }
+.tab-ico { position: relative; }
+.tab-badge {
+  position: absolute; top: -4px; right: -14px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  background: var(--accent); color: #fff; font: 700 11px/18px 'Barlow', sans-serif; text-align: center;
+}
+.tab-badge[hidden] { display: none; }

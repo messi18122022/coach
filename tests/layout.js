@@ -57,10 +57,11 @@ function check() {
     const errors = []; p.on('pageerror', (e) => errors.push(e.message));
     await p.goto(base); await p.waitForTimeout(300);
     const ids = await p.evaluate(() => EXERCISES.map((e) => e.id));
-    const views = ['#/', '#/list', '#/settings', ...ids.map((i) => '#/ex/' + i), ...ids.map((i) => ({ live: i })), { list: 8 }, { list: 11 }];
+    const views = ['#/', '#/list', '#/settings', '#/heute', ...ids.map((i) => '#/ex/' + i), ...ids.map((i) => ({ live: i })), { list: 8 }, { list: 11 }, { plan: true }];
     for (const v of views) {
       if (typeof v === 'string') await p.goto(base + v);
       else if (v.live) await p.evaluate((id) => { db.live = null; openLive(getEx(id)); for (let i = 0; i < 123; i++) db.live.events.push({ team: 0, d: 1, round: 1 }); renderLive(); }, v.live);
+      else if (v.plan) await p.evaluate(() => { db.plan = EXERCISES.map((e) => e.id); location.hash = '#/heute'; renderHeute(); });
       else await p.evaluate((n) => { db.today = n; location.hash = '#/list'; renderList(); }, v.list);
       await p.waitForTimeout(100); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(60);
       const bad = await p.evaluate(check);
