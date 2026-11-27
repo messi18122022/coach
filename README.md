@@ -15,7 +15,8 @@ App: https://messi18122022.github.io/coach/ (in Chrome öffnen → ⋮ → App i
 ## Neue Übung hinzufügen
 
 In `app/exercises.js` ein Objekt zu `EXERCISES` hinzufügen. Für die Feldskizze eine Funktion in
-`DIAGRAMS` (`app/app.js`) ergänzen. Danach in `app/sw.js` die `VERSION` erhöhen.
+`DIAGRAMS` (`app/app.js`) ergänzen. Danach in `app/sw.js` die `VERSION` erhöhen und dieselbe Nummer in `app/index.html` bei `?v=…` eintragen
+(sonst kann das Handy alte und neue Dateien mischen).
 
 ## Lokal ausprobieren
 

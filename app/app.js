@@ -447,7 +447,7 @@ function renderSettings() {
       <label class="switch"><span>Vibration</span><input type="checkbox" data-s="vibrate" ${s.vibrate ? 'checked' : ''}></label>
     </div>
     <button class="btn block" id="test" style="margin-top:14px">🔊 Signal testen</button>
-    <div class="hint" style="text-align:center;margin-top:16px">Tipp: Medienlautstärke am Handy aufdrehen.</div>`;
+    <div class="hint" style="text-align:center;margin-top:16px">Tipp: Medienlautstärke am Handy aufdrehen.<br>App-Version 5</div>`;
   $$('[data-s]').forEach((cb) => cb.onchange = () => { s[cb.dataset.s] = cb.checked; save(); });
   $('#test').onclick = () => { ensureAudio(); signalEnd(); };
 }
