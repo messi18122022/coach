@@ -354,9 +354,9 @@ function wireBibPicker(rerender) {
 }
 
 const formatHtml = (ex) => (teamCount(ex) === 3
-  ? `<span class="va">${esc(ex.format[0])}</span><span class="vs">gegen</span><span class="vb">${esc(ex.format[1])}</span><span class="vs">gegen</span><span class="vc">${esc(ex.format[2])}</span>`
-  : `<span class="va">${esc(ex.format[0])}</span><span class="vs">${esc(ex.format[1])}</span><span class="vb">${esc(ex.format[2])}</span>`)
-  + (ex.jokers ? `<span class="vj"> +${ex.jokers} Joker</span>` : '');
+  ? `<span class="va">${esc(ex.format[0])}</span> <span class="vs">gegen</span> <span class="vb">${esc(ex.format[1])}</span> <span class="vs">gegen</span> <span class="vc">${esc(ex.format[2])}</span>`
+  : `<span class="va">${esc(ex.format[0])}</span> <span class="vs">${esc(ex.format[1])}</span> <span class="vb">${esc(ex.format[2])}</span>`)
+  + (ex.jokers ? ` <span class="vj">+${ex.jokers}&nbsp;Joker</span>` : '');
 
 
 /* {A} {B} {C} im Übungstext -> Teamname in Leibchenfarbe */
@@ -554,10 +554,31 @@ function renderSettings() {
       <label class="switch"><span>Vibration</span><input type="checkbox" data-s="vibrate" ${s.vibrate ? 'checked' : ''}></label>
     </div>
     <button class="btn block" id="test" style="margin-top:14px">🔊 Signal testen</button>
-    <div class="hint" style="text-align:center;margin-top:16px">Tipp: Medienlautstärke am Handy aufdrehen.<br>App-Version 7</div>`;
+    <div class="hint" style="text-align:center;margin-top:16px">Tipp: Medienlautstärke am Handy aufdrehen.<br>App-Version 8</div>`;
   $$('[data-s]').forEach((cb) => cb.onchange = () => { s[cb.dataset.s] = cb.checked; save(); });
   $('#test').onclick = () => { ensureAudio(); signalEnd(); };
 }
+
+/* ============ Titel immer passend machen ============ */
+/* Verkleinert Überschriften, bis sie in ihre Box passen (lange Wörter wie „Verlagerungsspiel“). */
+const FIT = [['.ex-title', 28], ['.ex-card .t', 14], ['.team-head .tname', 16], ['.tile .val', 40], ['.today-val', 40]];
+function fitText(el, min) {
+  el.style.fontSize = '';
+  el.style.overflowWrap = 'normal'; // erst verkleinern, nicht Wörter umbrechen
+  let size = parseFloat(getComputedStyle(el).fontSize);
+  while (el.scrollWidth > el.clientWidth + 1 && size > min) {
+    size = Math.max(min, size - 2);
+    el.style.fontSize = size + 'px';
+  }
+  // Notbremse: passt es selbst in Minimalgrösse nicht, darf das Wort umbrechen
+  el.style.overflowWrap = el.scrollWidth > el.clientWidth + 1 ? 'anywhere' : 'normal';
+}
+function fitAll() { for (const [sel, min] of FIT) $$(sel).forEach((el) => fitText(el, min)); }
+let fitQueued = false;
+function queueFit() { if (fitQueued) return; fitQueued = true; requestAnimationFrame(() => { fitQueued = false; fitAll(); }); }
+new MutationObserver(queueFit).observe(view, { childList: true, subtree: true, characterData: true });
+window.addEventListener('resize', queueFit);
+if (document.fonts) document.fonts.ready.then(queueFit);
 
 /* ============ Start ============ */
 applyColors();

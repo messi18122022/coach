@@ -96,7 +96,7 @@ main { padding: 8px 20px 32px; max-width: 640px; margin: 0 auto; }
 .ex-format { font-family: var(--head); font-size: 40px; line-height: 1.1; }
 .va { color: var(--a); }
 .vb { color: var(--b); }
-.vs { color: var(--muted); font-size: .75em; margin: 0 .3em; }
+.vs { color: var(--muted); font-size: .75em; }
 .format-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 
 .diagram { margin: 18px auto 0; display: block; width: 100%; max-width: 460px; height: auto; }
@@ -224,3 +224,14 @@ ul.points.joker li::before { background: #ffd23f; }
 .scores.three .tile .minus { padding: 6px 14px; }
 
 ul.points.coach li::before { background: #2ecc71; border-radius: 50%; transform: none; }
+
+/* Lange Wörter dürfen nie über den Rand ragen (Notbremse, falls die Schrift schon minimal ist) */
+.ex-title, .ex-card .t, .team-head .tname { max-width: 100%; }
+.ex-card .grow, .team-head .grow { min-width: 0; }
+
+/* Kompaktere Übungskarten, damit lange Titel ohne Umbruch passen */
+.ex-card { gap: 10px; padding: 14px 12px 14px 14px; }
+.ex-card .count { width: 54px; padding-right: 8px; margin-right: 0; }
+.ex-card .count b { font-size: 40px; }
+.ex-card .count small { font-size: 10px; letter-spacing: .02em; }
+.play { width: 50px; height: 50px; font-size: 20px; }
