@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f7a3d">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Coach</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn" id="backBtn" aria-label="Zurück" hidden>‹</button>
+    <h1 id="title">Coach</h1>
+    <span class="topbar-right" id="topRight"></span>
+  </header>
+  <div id="liveBanner" hidden></div>
+  <main id="view"></main>
+  <nav class="tabbar" id="tabbar">
+    <a href="#/" data-tab="lib"><span>📋</span>Übungen</a>
+    <a href="#/history" data-tab="history"><span>📈</span>Verlauf</a>
+    <a href="#/settings" data-tab="settings"><span>⚙️</span>Einstellungen</a>
+  </nav>
+  <script src="app.js"></script>
+</body>
+</html>
