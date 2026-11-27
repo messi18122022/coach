@@ -234,7 +234,7 @@ $('#gearBtn').onclick = () => { location.hash = '#/settings'; };
 
 function teamHead(focus) {
   return `<div class="team-head">
-    <div class="badge">${esc(TEAM.short)}</div>
+    <img class="crest" src="${esc(TEAM.crest)}" alt="">
     <div class="grow"><div class="tname">${esc(TEAM.name)}</div>
       ${focus ? `<div class="tfocus">${esc(focus)}</div>` : ''}</div>
   </div>`;

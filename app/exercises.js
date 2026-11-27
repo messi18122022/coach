@@ -4,7 +4,7 @@
  * Neue Übung = neues Objekt in EXERCISES. `diagram` verweist auf eine Zeichenfunktion in app.js (DIAGRAMS).
  * Gruppe A / Gruppe B werden in der Grafik automatisch in den gewählten Leibchenfarben gezeichnet.
  */
-const TEAM = { short: 'U9', name: 'U9 Lamine Yamal' };
+const TEAM = { name: 'U9 Lamine Yamal', crest: 'icons/crest.webp' };
 
 const EXERCISES = [
   {
