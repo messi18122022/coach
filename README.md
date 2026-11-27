@@ -24,3 +24,12 @@ In `app/exercises.js` ein Objekt zu `EXERCISES` hinzufügen. Für die Feldskizze
 ```bash
 cd app && python3 -m http.server 8000
 ```
+
+## Layout-Prüfung
+
+Vor jeder Veröffentlichung prüft `tests/layout.js` alle Seiten und Übungen auf 320–412 px Breite:
+nichts darf über den Rand ragen, keine Wörter dürfen umbrechen. Schlägt die Prüfung fehl, wird nicht veröffentlicht.
+
+```bash
+node tests/layout.js
+```

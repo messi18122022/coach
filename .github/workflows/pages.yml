@@ -2,7 +2,7 @@ name: App veröffentlichen (GitHub Pages)
 
 on:
   push:
-    paths: ['app/**', '.github/workflows/pages.yml']
+    paths: ['app/**', 'tests/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -15,7 +15,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Prüft vor dem Veröffentlichen, dass auf keinem Handy Text über den Rand ragt.
+  layout:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/layout.js
+
   deploy:
+    needs: layout
     runs-on: ubuntu-latest
     environment:
       name: github-pages
