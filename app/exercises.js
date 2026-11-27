@@ -147,3 +147,47 @@ EXERCISES.push(
   positionsspiel('position-4-1j', 4, 1),
   positionsspiel('position-4-2j', 4, 2),
 );
+
+/* Positionsspiel mit Fokus Pressing (Trainingsplan 01.–02.10.25, PSS 2): 4 gegen 4 + 3 Joker */
+EXERCISES.push({
+  id: 'pressing-4-3j',
+  title: 'Positionsspiel',
+  format: ['4', 'gegen', '4'],
+  jokers: 3,
+  focus: 'Fokus Pressing',
+  players: 11,
+  defaultSec: 240,
+  diagram: 'pressing',
+  legendZone: null,
+  steps: [
+    'Feld 14 × 17 m. Je ein Joker an den beiden Stirnseiten, einer in der Mitte.',
+    'Team {A} ist in Ballbesitz und versucht, mit den 3 Jokern den Ball zu halten.',
+    'Team {B} presst und versucht, den Ball zu erobern.',
+    'Nach der Balleroberung den Ball sichern – dann ist Team {B} mit den Jokern in Ballbesitz.',
+  ],
+  jokerRules: [
+    'Die 3 Joker spielen immer mit dem Team in Ballbesitz: 4+3 gegen 4.',
+    'Der Joker in der Mitte (CM) sucht die Position im Rücken der Verteidiger.',
+  ],
+  points: [
+    '6 Pässe in Folge = 1 Punkt für das Team in Ballbesitz.',
+    'Ball erobert und gesichert = 1 Punkt für das pressende Team.',
+  ],
+  coachBlocks: [
+    { title: 'Ballbesitz', items: [
+      'Spiel über den Dritten: den Ball über einen Mitspieler zu dem bringen, den man direkt nicht anspielen kann.',
+      'Offene Körperstellung.',
+      'Positionen in Ballbesitz halten.',
+      'Pass und Ballannahme: die Absicht verstecken, um den Gegner zu überraschen.',
+    ] },
+    { title: 'Pressing', items: [
+      'Im Bogen anlaufen, um eine Seite zu schliessen.',
+      'Einer muss nur steuern.',
+      'Alle pressen durch.',
+      'Den richtigen Moment erkennen, um den Abstand zum Ballführenden zu verkürzen oder zu vergrössern.',
+      'Nach der Balleroberung: Ball sichern.',
+    ] },
+  ],
+  note: 'Variante aus dem Plan: 5 gegen 5 + 3 Joker.',
+  source: 'Aus dem Trainingsplan U9 Lamine Yamal, 01.–02.10.25, PSS 2 (4×4+3, Fokus Pressing)',
+});

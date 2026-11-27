@@ -234,6 +234,50 @@ const DIAGRAMS = {
       <text x="180" y="372" text-anchor="middle" font-size="14" font-weight="600" fill="#e7ecff" font-family="Barlow, sans-serif">6 Pässe in Folge = 1 Punkt</text>
     </svg>`;
   },
+  /* Positionsspiel Pressing 4×4+3: Feld 14 × 17 m, Joker an beiden Stirnseiten + einer in der Mitte */
+  pressing(A, B) {
+    const W = 250, H = 304;
+    const P = (x, y, c) => `<circle cx="${x}" cy="${y}" r="11.5" fill="${c}" stroke="#fff" stroke-width="2.6"/>`;
+    const J = ([x, y]) => `<circle cx="${x}" cy="${y}" r="11.5" fill="${JOKER.color}" stroke="#fff" stroke-width="2.6"/>
+      <text x="${x}" y="${y + 5}" text-anchor="middle" font-size="14" font-weight="700" fill="${JOKER.text}" font-family="Barlow, sans-serif">J</text>`;
+    const tA = [[72, 137], [195, 152], [178, 228], [82, 270]];
+    const tB = [[45, 103], [235, 76], [37, 234], [232, 225]];
+    const jTop = [125, 0], jMid = [115, 172], jBot = [125, H];
+    const chain = [jTop, tA[1], jMid, tA[3]];
+    let arrows = '';
+    for (let i = 0; i < chain.length - 1; i++) {
+      const [x1, y1] = chain[i], [x2, y2] = chain[i + 1];
+      const d = Math.hypot(x2 - x1, y2 - y1), k = 15 / d, k1 = 14 / d;
+      const nx = (x1 + x2) / 2, ny = (y1 + y2) / 2;
+      arrows += `<line x1="${x1 + (x2 - x1) * k1}" y1="${y1 + (y2 - y1) * k1}" x2="${x2 - (x2 - x1) * k}" y2="${y2 - (y2 - y1) * k}"
+        stroke="#fff" stroke-width="2.4" stroke-dasharray="7 6" marker-end="url(#ah4)"/>
+        <circle cx="${nx}" cy="${ny}" r="10" fill="#fff"/>
+        <text x="${nx}" y="${ny + 4.5}" text-anchor="middle" font-size="13" font-weight="700" fill="#0a1128" font-family="Barlow, sans-serif">${i + 1}</text>`;
+    }
+    return `
+    <svg class="diagram" viewBox="0 0 340 380" role="img" aria-label="Feldskizze">
+      <defs>
+        <marker id="ah4" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#fff"/></marker>
+        <marker id="ahp" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="${B}"/></marker>
+      </defs>
+      <g font-family="Barlow, sans-serif" font-weight="600" fill="#e7ecff" font-size="13">
+        <path d="M40 24 h${W} M40 19 v10 M${40 + W} 19 v10" stroke="#a5b0d0" stroke-width="1.5"/>
+        <text x="${40 + W / 2}" y="15" text-anchor="middle">14 m</text>
+        <path d="M${W + 66} 40 v${H} M${W + 61} 40 h10 M${W + 61} ${40 + H} h10" stroke="#a5b0d0" stroke-width="1.5"/>
+        <text x="${W + 74}" y="${40 + H / 2}" transform="rotate(90 ${W + 74} ${40 + H / 2})" text-anchor="middle">17 m</text>
+      </g>
+      <g transform="translate(40 40)">
+        <rect width="${W}" height="${H}" fill="#13265a"/>
+        <rect width="${W}" height="${H}" fill="none" stroke="#c9d4ff" stroke-opacity=".85" stroke-width="2.2" stroke-dasharray="8 5"/>
+        ${arrows}
+        <path d="M232 92 Q 250 140 ${tA[1][0] + 15} ${tA[1][1] - 6}" fill="none" stroke="${B}" stroke-width="3" marker-end="url(#ahp)"/>
+        ${tA.map(([x, y]) => P(x, y, A)).join('')}
+        ${tB.map(([x, y]) => P(x, y, B)).join('')}
+        ${[jTop, jMid, jBot].map(J).join('')}
+        <circle cx="${jTop[0] + 12}" cy="${jTop[1] + 12}" r="4.5" fill="#fff" stroke="#0a1128" stroke-width="1.2"/>
+      </g>
+    </svg>`;
+  },
 };
 
 /* ============ Live: Timer + Punkte ============ */
@@ -440,7 +484,7 @@ function renderExercise(ex) {
     ${DIAGRAMS[ex.diagram] ? DIAGRAMS[ex.diagram](A.color, B.color, ex.diagramOpts, C.color) : ''}
     <div class="legend">
       ${teamIdx(ex).map((i) => `<span><i style="background:${bib(i).color}"></i>Team ${bib(i).name}</span>`).join('')}
-      ${ex.jokers ? `<span><i style="background:${JOKER.color}"></i>${ex.jokers === 1 ? 'Joker' : 'Joker (2)'}</span>` : ''}
+      ${ex.jokers ? `<span><i style="background:${JOKER.color}"></i>${ex.jokers === 1 ? 'Joker' : `Joker (${ex.jokers})`}</span>` : ''}
       ${ex.legendZone ? `<span><i class="zone"></i>${esc(ex.legendZone)}</span>` : ''}
     </div>
     <div class="section-title">So geht's – Ablauf im Bild</div>
@@ -451,6 +495,8 @@ function renderExercise(ex) {
     <ul class="points">${ex.points.map((s) => `<li>${teamText(s)}</li>`).join('')}</ul>
     ${ex.coaching ? `<div class="section-title">Coaching</div>
     <ul class="points coach">${ex.coaching.map((c) => `<li>${teamText(c)}</li>`).join('')}</ul>` : ''}
+    ${(ex.coachBlocks || []).map((blk) => `<div class="section-title">${esc(blk.title)}</div>
+    <ul class="points coach">${blk.items.map((c) => `<li>${teamText(c)}</li>`).join('')}</ul>`).join('')}
     ${ex.variants ? `<div class="section-title">Steigerung</div>
     <ul class="points">${ex.variants.map((s) => `<li>${teamText(s)}</li>`).join('')}</ul>` : ''}
     ${ex.note ? `<div class="note">${esc(ex.note)}</div>` : ''}
@@ -554,7 +600,7 @@ function renderSettings() {
       <label class="switch"><span>Vibration</span><input type="checkbox" data-s="vibrate" ${s.vibrate ? 'checked' : ''}></label>
     </div>
     <button class="btn block" id="test" style="margin-top:14px">🔊 Signal testen</button>
-    <div class="hint" style="text-align:center;margin-top:16px">Tipp: Medienlautstärke am Handy aufdrehen.<br>App-Version 8</div>`;
+    <div class="hint" style="text-align:center;margin-top:16px">Tipp: Medienlautstärke am Handy aufdrehen.<br>App-Version 9</div>`;
   $$('[data-s]').forEach((cb) => cb.onchange = () => { s[cb.dataset.s] = cb.checked; save(); });
   $('#test').onclick = () => { ensureAudio(); signalEnd(); };
 }
