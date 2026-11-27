@@ -24,6 +24,7 @@ const defaults = () => ({
   durations: {},
   settings: { sound: true, vibrate: true, countdown: true },
   live: null,
+  today: null,
 });
 let db;
 try { db = JSON.parse(localStorage.getItem(KEY)); } catch { db = null; }
@@ -89,7 +90,8 @@ document.addEventListener('visibilitychange', () => {
 
 /* ============ Feldgrafiken ============ */
 const DIAGRAMS = {
-  diagonal(A, B) {
+  diagonal(A, B, opts = {}) {
+    const nField = opts.field || 4, nJ = opts.jokers || 0;
     const S = 300, Z = 84; // Feld 25 Schritte, Ecke 7 Schritte
     const P = (x, y, c, corner = false) => `
       ${corner ? `<circle cx="${x}" cy="${y}" r="16" fill="none" stroke="${c}" stroke-opacity=".55" stroke-width="2"/>` : ''}
@@ -129,8 +131,11 @@ const DIAGRAMS = {
         ${arrow(141, 215, 283, 20, 3, 211, 116)}
         ${P(19, 20, B, true)}${P(281, 280, B, true)}
         ${P(283, 20, A, true)}${P(19, 280, A, true)}
-        ${P(88, 82, A)}${P(195, 60, A)}${P(45, 178, A)}${P(141, 215, A)}
-        ${P(136, 119, B)}${P(72, 135, B)}${P(205, 188, B)}${P(120, 265, B)}
+        ${(nField === 3 ? [[88, 82], [45, 178], [141, 215]] : [[88, 82], [195, 60], [45, 178], [141, 215]]).map(([x, y]) => P(x, y, A)).join('')}
+        ${(nField === 3 ? [[72, 135], [205, 188], [120, 265]] : [[136, 119], [72, 135], [205, 188], [120, 265]]).map(([x, y]) => P(x, y, B)).join('')}
+        ${(nJ === 1 ? [[160, 135]] : nJ === 2 ? [[165, 108], [235, 160]] : []).map(([x, y]) => `
+          <circle cx="${x}" cy="${y}" r="11.5" fill="${JOKER.color}" stroke="#fff" stroke-width="2.6"/>
+          <text x="${x}" y="${y + 5}" text-anchor="middle" font-size="14" font-weight="700" fill="${JOKER.text}" font-family="Barlow, sans-serif">J</text>`).join('')}
         <circle cx="57.5" cy="169" r="4.5" fill="#fff" stroke="#0a1128" stroke-width="1.2"/>
       </g>
     </svg>`;
@@ -212,7 +217,10 @@ const live = {
 /* ============ Ansichten ============ */
 const view = $('#view');
 
-function chrome({ title = '', back = null, gear = true }) {
+let lastTab = '#/';
+function chrome({ title = '', back = null, gear = true, tab = null }) {
+  $$('#tabbar a').forEach((a) => a.classList.toggle('active', a.dataset.tab === tab));
+  document.body.classList.toggle('has-tabs', !!tab);
   $('#topTitle').textContent = title;
   const bb = $('#backBtn');
   bb.hidden = !back;
@@ -227,6 +235,7 @@ function route() {
   if (a === 'ex' && getEx(b)) return renderExercise(getEx(b));
   if (a === 'live' && db.live) return renderLive();
   if (a === 'settings') return renderSettings();
+  if (a === 'list') return renderList();
   location.hash = '#/';
 }
 window.addEventListener('hashchange', route);
@@ -249,26 +258,23 @@ function wireBibPicker(rerender) {
   $$('[data-bib]').forEach((b) => b.onclick = () => { swapBib(+b.dataset.bib); rerender(); });
 }
 
-const formatHtml = (ex) => `<span class="va">${esc(ex.format[0])}</span><span class="vs">${esc(ex.format[1])}</span><span class="vb">${esc(ex.format[2])}</span>`;
+const formatHtml = (ex) => `<span class="va">${esc(ex.format[0])}</span><span class="vs">${esc(ex.format[1])}</span><span class="vb">${esc(ex.format[2])}</span>`
+  + (ex.jokers ? `<span class="vj"> +${ex.jokers} Joker</span>` : '');
 
-/* ---- Startseite ---- */
-function renderHome() {
-  chrome({});
-  view.innerHTML = `
-    ${teamHead('Training')}
-    <div class="section-title" style="margin-top:8px">Leibchen heute</div>
-    ${bibPicker()}
-    <div class="section-title">Übungen</div>
-    ${EXERCISES.map((ex) => `
-      <button class="ex-card" data-ex="${ex.id}">
-        <div class="grow">
-          <div class="t">${esc(ex.title)}</div>
-          <div class="f">${formatHtml(ex)}</div>
-          <div class="m">${esc(ex.focus)} · ${ex.players} Spieler · Runde ${fmt(durationOf(ex))}</div>
-        </div>
-        <span class="play" data-play="${ex.id}" aria-label="Starten">▶</span>
-      </button>`).join('')}`;
-  wireBibPicker(renderHome);
+/* ---- Übungskarte ---- */
+const byPlayers = (a, b) => a.players - b.players || (a.jokers || 0) - (b.jokers || 0);
+function exCard(ex) {
+  return `<button class="ex-card" data-ex="${ex.id}">
+      <div class="count"><b>${ex.players}</b><small>Spieler</small></div>
+      <div class="grow">
+        <div class="t">${esc(ex.title)}</div>
+        <div class="f">${formatHtml(ex)}</div>
+        <div class="m">Runde ${fmt(durationOf(ex))}</div>
+      </div>
+      <span class="play" data-play="${ex.id}" aria-label="Starten">▶</span>
+    </button>`;
+}
+function wireCards() {
   view.querySelectorAll('[data-ex]').forEach((c) => c.onclick = (ev) => {
     const ex = getEx(c.dataset.ex);
     if (ev.target.closest('[data-play]')) { ensureAudio(); openLive(ex); }
@@ -276,23 +282,68 @@ function renderHome() {
   });
 }
 
+/* ---- Startseite ---- */
+function renderHome() {
+  lastTab = '#/';
+  chrome({ tab: 'home' });
+  view.innerHTML = `
+    ${teamHead('Training')}
+    <div class="section-title" style="margin-top:8px">Leibchen heute</div>
+    ${bibPicker()}
+    <div class="section-title">Übungen</div>
+    ${[...EXERCISES].sort(byPlayers).map(exCard).join('')}`;
+  wireBibPicker(renderHome);
+  wireCards();
+}
+
+/* ---- Alle Übungen mit Spieler-Filter ---- */
+function renderList() {
+  lastTab = '#/list';
+  chrome({ title: 'Alle Übungen', tab: 'list' });
+  const n = db.today;
+  const all = [...EXERCISES].sort(byPlayers);
+  const exact = n ? all.filter((e) => e.players === n) : all;
+  const near = n ? all.filter((e) => Math.abs(e.players - n) === 1) : [];
+  view.innerHTML = `
+    <div class="today">
+      <div class="today-label">Spieler heute</div>
+      <div class="today-row">
+        <button class="round-btn" id="tMinus" aria-label="Weniger">−</button>
+        <div class="today-val">${n || '–'}</div>
+        <button class="round-btn" id="tPlus" aria-label="Mehr">+</button>
+      </div>
+      ${n ? '<button class="btn ghost" id="tClear">Filter aus – alle zeigen</button>' : '<div class="hint">Mit + / − die Anzahl wählen, dann siehst du nur passende Übungen.</div>'}
+    </div>
+    ${n ? `<div class="section-title">Passt genau (${exact.length})</div>` : '<div class="section-title">Alle Übungen</div>'}
+    ${exact.length ? exact.map(exCard).join('') : `<div class="empty">Keine Übung für genau ${n} Spieler.</div>`}
+    ${near.length ? `<div class="section-title">Knapp daneben (±1)</div>${near.map(exCard).join('')}` : ''}`;
+  const set = (v) => { db.today = v; save(); renderList(); };
+  $('#tMinus').onclick = () => set(Math.max(2, (n || 13) - 1));
+  $('#tPlus').onclick = () => set(Math.min(40, (n || 11) + 1));
+  const c = $('#tClear'); if (c) c.onclick = () => set(null);
+  wireCards();
+}
+
 /* ---- Übungsblatt ---- */
 function renderExercise(ex) {
-  chrome({ back: '#/' });
+  chrome({ back: lastTab });
   const A = bib(0), B = bib(1);
   const running = db.live && db.live.exId === ex.id;
   view.innerHTML = `
     ${teamHead(ex.focus)}
     <h1 class="ex-title">${esc(ex.title)}</h1>
     <div class="format-row"><div class="ex-format">${formatHtml(ex)}</div><span class="pill">${ex.players} Spieler</span></div>
-    ${DIAGRAMS[ex.diagram] ? DIAGRAMS[ex.diagram](A.color, B.color) : ''}
+    ${DIAGRAMS[ex.diagram] ? DIAGRAMS[ex.diagram](A.color, B.color, ex.diagramOpts) : ''}
     <div class="legend">
       <span><i style="background:${A.color}"></i>Gruppe ${A.name}</span>
       <span><i style="background:${B.color}"></i>Gruppe ${B.name}</span>
+      ${ex.jokers ? `<span><i style="background:${JOKER.color}"></i>${ex.jokers === 1 ? 'Joker' : 'Joker (2)'}</span>` : ''}
       ${ex.legendZone ? `<span><i class="zone"></i>${esc(ex.legendZone)}</span>` : ''}
     </div>
     <div class="section-title">So geht's – Ablauf im Bild</div>
     <ol class="steps">${ex.steps.map((s) => `<li><span>${esc(s)}</span></li>`).join('')}</ol>
+    ${ex.jokerRules ? `<div class="section-title">${ex.jokers === 1 ? 'Joker' : 'Joker'}</div>
+    <ul class="points joker">${ex.jokerRules.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
     <div class="section-title">Punkt</div>
     <ul class="points">${ex.points.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
     ${ex.note ? `<div class="note">${esc(ex.note)}</div>` : ''}
@@ -387,7 +438,7 @@ function updateScores(bump) {
 
 /* ---- Einstellungen ---- */
 function renderSettings() {
-  chrome({ title: 'Einstellungen', back: '#/', gear: false });
+  chrome({ title: 'Einstellungen', back: lastTab, gear: false });
   const s = db.settings;
   view.innerHTML = `
     <div class="panel" style="margin-top:8px">

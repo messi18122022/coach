@@ -182,3 +182,35 @@ ul.points li::before {
 .switch { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; border-bottom: 1px solid var(--line); }
 .switch:last-child { border-bottom: 0; }
 .switch input { width: 24px; height: 24px; accent-color: var(--accent); }
+
+/* Tab-Leiste */
+.tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: none;
+  background: var(--panel); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom);
+}
+body.has-tabs { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+body.has-tabs .tabbar { display: flex; }
+.tabbar a {
+  flex: 1; display: flex; flex-direction: column; align-items: center;
+  padding: 8px 0 10px; color: var(--faint); text-decoration: none; font-weight: 600; font-size: 13px; letter-spacing: .06em; text-transform: uppercase;
+}
+.tabbar a span { font-size: 24px; line-height: 1.1; }
+.tabbar a.active { color: var(--text); }
+.tabbar a.active span { color: var(--accent); }
+
+/* Spieleranzahl auf der Karte */
+.ex-card .count { flex: none; width: 62px; text-align: center; border-right: 1px solid var(--line); padding-right: 12px; margin-right: 2px; }
+.ex-card .count b { display: block; font-family: var(--head); font-weight: 400; font-size: 46px; line-height: .95; }
+.ex-card .count small { display: block; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
+.ex-card .t { font-size: 26px; }
+.vj { color: #ffd23f; font-size: .8em; white-space: nowrap; }
+
+/* Spieler heute */
+.today { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; text-align: center; margin-top: 6px; }
+.today-label { font-family: var(--head); font-size: 22px; letter-spacing: .1em; color: var(--accent); }
+.today-row { display: flex; align-items: center; justify-content: center; gap: 22px; margin: 4px 0; }
+.today-val { font-family: var(--head); font-size: 84px; line-height: 1; min-width: 90px; font-variant-numeric: tabular-nums; }
+.round-btn { width: 64px; height: 64px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); font-size: 34px; color: var(--text); }
+.round-btn:active { transform: scale(.95); }
+.empty { color: var(--muted); text-align: center; padding: 22px 8px; }
+ul.points.joker li::before { background: #ffd23f; }
